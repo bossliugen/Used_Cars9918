@@ -669,6 +669,8 @@ body {
   font-weight: 500;
   padding: 3px 11px;
   border-radius: 999px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .tag-risk-med {
@@ -680,6 +682,8 @@ body {
   font-weight: 500;
   padding: 3px 11px;
   border-radius: 999px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .tag-risk-low {
@@ -691,6 +695,8 @@ body {
   font-weight: 500;
   padding: 3px 11px;
   border-radius: 999px;
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .hero-sub {
@@ -1080,9 +1086,10 @@ th, td {
   white-space: nowrap;
 }
 
-#entry-ranking td:nth-child(2),
-#entry-ranking td:nth-child(3),
-#entry-ranking td:nth-child(4) {
+#entry-overview td:nth-child(1),
+#entry-overview td:nth-child(2),
+#entry-overview td:nth-child(3),
+#entry-overview td:nth-child(4) {
   white-space: normal;
   word-break: break-word;
 }
@@ -1231,6 +1238,16 @@ tr.row-selected {
   font-size: 0.82rem;
   color: var(--text-sub);
   font-weight: 600;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.analysis-quick-bar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .select-blue-sm {
@@ -1242,6 +1259,8 @@ tr.row-selected {
   font-weight: 600;
   color: var(--text-main);
   outline: none;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Page-by-Page Tab Bar */
@@ -1616,32 +1635,332 @@ tr.row-selected {
   }
 }
 
-/* 外行人四大行情白話提示條 */
-.price-legend-bar {
+.overview-filter-bar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 8px;
-  padding: 10px 12px;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 10px;
   margin-bottom: 14px;
-  background-color: #F6F3EC;
-  border: 1px solid #D6D1C4;
-  border-left: 3px solid #1B4332;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  color: #1C1917;
 }
-.price-legend-bar .legend-item {
+
+.sub-block {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light);
+}
+
+.trim-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* 歷代改款沿革時間軸 */
+.evolution-section {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light);
+}
+
+.section-head-inline {
+  margin-bottom: 12px;
+}
+
+.evolution-timeline {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  cursor: help;
+  gap: 12px;
 }
-.price-legend-bar .legend-tag {
+
+.evo-card {
+  border: 1px solid var(--border-blue);
+  border-left: 4px solid var(--sage-slate);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.evo-card:hover {
+  border-color: var(--blue-primary);
+}
+
+.evo-card.active {
+  border-color: var(--blue-primary);
+  border-left-color: var(--blue-primary);
+  background: var(--sage-soft);
+}
+
+.evo-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.evo-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.evo-gen-index {
+  background: var(--blue-primary);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.evo-gen-name {
+  font-size: 0.98rem;
   font-weight: 700;
-  color: #1B4332;
+  color: var(--text-main);
+}
+
+.evo-year-span {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--blue-dark);
   font-variant-numeric: tabular-nums;
 }
-.price-legend-bar .legend-desc {
-  color: #57534E;
-  font-size: 0.8rem;
+
+.evo-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.evo-meta-chip {
+  font-size: 0.76rem;
+  color: var(--text-sub);
+  background: var(--bg-page);
+  border: 1px solid var(--border-blue);
+  border-radius: 8px;
+  padding: 3px 9px;
+}
+
+.evo-note {
+  font-size: 0.85rem;
+  color: var(--text-sub);
+  line-height: 1.55;
+  margin-bottom: 8px;
+}
+
+.evo-trims-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.evo-trim-chip {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--blue-primary);
+  background: #ffffff;
+  border: 1px solid #C8DDD0;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.gen-photo-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(27, 67, 50, 0.9);
+  color: #ffffff;
+  z-index: 2;
+}
+
+/* 當初新車資訊 Highlight Grid */
+.newcar-highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.newcar-stat-card {
+  border: 1px solid var(--border-blue);
+  border-radius: 12px;
+  padding: 13px 15px;
+  background: #ffffff;
+}
+
+.newcar-stat-card.primary {
+  background: var(--sage-soft);
+  border-color: var(--blue-primary);
+}
+
+.newcar-stat-k {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+.newcar-stat-v {
+  font-family: var(--font-mono);
+  font-size: 1.24rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.newcar-stat-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.trim-row-clickable {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.trim-row-clickable:hover {
+  background: var(--bg-page);
+}
+
+/* 歷史通病總評橫幅與跨世代分組 */
+.issue-summary-banner {
+  margin: 14px 0;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-blue);
+  border-left: 4px solid var(--blue-primary);
+  background: var(--bg-page);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.issue-summary-banner.high {
+  border-left-color: var(--red);
+  background: #FEF2F2;
+  border-color: #FECACA;
+}
+
+.issue-summary-banner.medium {
+  border-left-color: var(--orange);
+  background: #FFFBEB;
+  border-color: #FDE68A;
+}
+
+.all-gens-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gen-issue-group {
+  border: 1px solid var(--border-blue);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #ffffff;
+}
+
+.gen-issue-group.active {
+  border-color: var(--blue-primary);
+  background: #FAFDFB;
+}
+
+.gen-issue-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.checklist-card {
+  border: 1px solid var(--border-blue);
+  border-radius: 12px;
+  padding: 13px 15px;
+  background: #ffffff;
+}
+
+.checklist-card-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.checklist-card-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--blue-primary);
+  background: var(--sage-soft);
+  border: 1px solid #C8DDD0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.checklist-card-desc {
+  font-size: 0.81rem;
+  color: var(--text-sub);
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .overview-filter-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .brand-logo {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .header-roofline-svg {
+    height: 22px;
+  }
+  .container {
+    padding: 14px 12px 36px;
+  }
+  .card {
+    padding: 16px 14px;
+  }
+  .analysis-quick-bar {
+    width: 100%;
+  }
+  .analysis-quick-bar label {
+    width: 100%;
+  }
+  .select-blue-sm {
+    flex: 1;
+    width: 100%;
+  }
+  .hero-title {
+    font-size: 1.24rem;
+  }
+  .tag-blue {
+    white-space: normal;
+  }
 }

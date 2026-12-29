@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GEN. — 台灣中古車實價趨勢與世代資料庫</title>
+  <title>GEN. — 台灣汽車歷代改款、動力規格與歷史通病資料庫</title>
   <link rel="icon" type="image/jpeg" href="assets/gen-logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261116" />
+  <link rel="stylesheet" href="css/style.css?v=20261230" />
 </head>
 <body>
   <header class="app-header">
@@ -23,7 +23,7 @@
           <circle cx="142" cy="29" r="3" fill="#1B4332" />
         </svg>
         <div class="brand-title-wrap">
-          <h1>台灣中古車實價趨勢與世代資料庫</h1>
+          <h1>台灣汽車歷代改款、動力規格與歷史通病資料庫</h1>
         </div>
         <span class="stat-chip" id="headerMetaChip">載入中...</span>
       </div>
@@ -37,19 +37,19 @@
   </header>
 
   <main class="container" id="mainContainer">
-    <!-- 入口畫面：「自選品牌車款」/「不懂車條件找車」/「全台車款保值排行」（三者分頁切換、不同時出現） -->
+    <!-- 入口畫面：「自選品牌車款」/「條件篩選找車」/「歷代改款與通病總覽」 -->
     <section id="entryScreen" class="entry-screen">
       <div class="entry-mode-tabs" role="tablist" aria-label="選車模式切換">
         <button type="button" class="entry-mode-btn active" data-entry="manual">自選品牌與車款</button>
-        <button type="button" class="entry-mode-btn" data-entry="finder">不懂車條件找車</button>
-        <button type="button" class="entry-mode-btn" data-entry="ranking">全台車款保值排行</button>
+        <button type="button" class="entry-mode-btn" data-entry="finder">條件篩選找車</button>
+        <button type="button" class="entry-mode-btn" data-entry="overview">歷代改款與通病總覽</button>
       </div>
 
       <!-- 模式 A：自選品牌與車款 -->
       <section class="selector-card entry-panel active" id="entry-manual">
         <div class="entry-panel-head">
           <div class="section-title">選擇想查詢的品牌、車款、年份與版本</div>
-          <div class="section-desc">選好條件後點擊下方「查看車輛完整分析」即可進入行情、走勢圖與養車成本頁面</div>
+          <div class="section-desc">專注呈現車輛歷代改款代數、動力規格來源、當初新車資訊，以及二手車常見問題與歷史通病</div>
         </div>
         <div class="selector-grid">
           <div class="field-group">
@@ -81,27 +81,27 @@
         </div>
         <div id="trimHint" class="trim-hint"></div>
         <div class="entry-cta-row">
-          <button type="button" id="btnEnterAnalysis" class="btn-primary-forest">查看車輛完整分析 →</button>
+          <button type="button" id="btnEnterAnalysis" class="btn-primary-forest">查看世代規格與歷史通病 →</button>
         </div>
       </section>
 
-      <!-- 模式 B：不懂車條件找車 -->
+      <!-- 模式 B：條件篩選找車（依動力來源、產地、排氣量、馬力、年份與通病風險篩選） -->
       <section class="card entry-panel" id="entry-finder">
         <div class="entry-panel-head">
-          <div class="section-title">不懂車快速找車（依預算、安全保值、馬力、排氣量、車型篩選）</div>
-          <div class="section-desc">設定您的需求條件，系統會從全台資料庫篩出最符合的年份與版本，點擊任一結果即可進入分析</div>
+          <div class="section-title">條件篩選找車（依世代體質、產地來源、動力規格與年份篩選）</div>
+          <div class="section-desc">從全台資料庫依機械規格、產地與通病風險篩選合適世代與版本，點擊任一結果即可查看歷代沿革與通病圖鑑</div>
         </div>
 
         <div class="finder-filters">
           <div class="field-group">
-            <label for="finderGoal">購車優先考量</label>
+            <label for="finderGoal">體質與用途取向</label>
             <select id="finderGoal" class="select-blue">
               <option value="all">不限取向</option>
-              <option value="safe-value">安全保值首選（低風險 + 高殘值）</option>
-              <option value="easy-own">省稅省油好養（低養車負擔）</option>
+              <option value="low-risk">體質穩健首選（低歷史通病風險世代）</option>
+              <option value="easy-own">省稅省油好養（1,800 cc 以下 + 低通病風險）</option>
               <option value="handling">操控樂趣優先（獨立懸吊 / 渦輪 / 手排 / 敞篷）</option>
               <option value="comfort">乘坐舒適優先（房車 / 休旅 / 平順好開）</option>
-              <option value="no-high-risk">避開高風險通病車款</option>
+              <option value="no-high-risk">避開高風險歷史通病車款</option>
             </select>
           </div>
           <div class="field-group">
@@ -116,7 +116,17 @@
             </select>
           </div>
           <div class="field-group">
-            <label for="finderMaxCc">排氣量上限（省稅金）</label>
+            <label for="finderOrigin">產地 / 導入來源</label>
+            <select id="finderOrigin" class="select-blue">
+              <option value="all">不限產地來源</option>
+              <option value="tw">台灣國產</option>
+              <option value="jp">日本原裝進口</option>
+              <option value="eu">歐洲進口（德/英/捷/法/瑞典等）</option>
+              <option value="other">其他進口（美/韓/泰等）</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="finderMaxCc">排氣量上限（年稅級距）</label>
             <select id="finderMaxCc" class="select-blue">
               <option value="9999">不限排氣量</option>
               <option value="1200">1,200 cc 以下（年稅 $8,640）</option>
@@ -128,7 +138,7 @@
             <label for="finderTransmission">變速箱（手排 / 自排）</label>
             <select id="finderTransmission" class="select-blue">
               <option value="all" selected>不限（自排與手排皆可）</option>
-              <option value="auto">自排（好上手・市區塞車輕鬆）</option>
+              <option value="auto">自排 / CVT / 雙離合（好上手）</option>
               <option value="manual">手排（純粹駕馭・需踩離合器）</option>
             </select>
           </div>
@@ -136,25 +146,17 @@
             <label for="finderPowertrain">動力類型（能源形式）</label>
             <select id="finderPowertrain" class="select-blue">
               <option value="all" selected>不限動力</option>
-              <option value="ice">純燃油車（加油即走）</option>
-              <option value="hybrid">油電混合（省油・無充電焦慮）</option>
-              <option value="ev">純電動車 EV（免燃料稅・安靜零排放）</option>
+              <option value="ice">純燃油車（自然進氣 / 渦輪）</option>
+              <option value="hybrid">油電混合（Hybrid / e:HEV / 輕油電）</option>
+              <option value="ev">純電動車 EV（免燃料稅）</option>
             </select>
-          </div>
-          <div class="field-group">
-            <label>預算範圍 (萬元)</label>
-            <div class="range-inputs">
-              <input id="finderBudgetMin" type="number" class="input-blue" value="0" min="0" max="500" placeholder="最低" />
-              <span>～</span>
-              <input id="finderBudgetMax" type="number" class="input-blue" min="0" max="500" placeholder="最高 (不限)" />
-            </div>
           </div>
           <div class="field-group">
             <label>馬力範圍 (匹 ps)</label>
             <div class="range-inputs">
-              <input id="finderHpMin" type="number" class="input-blue" value="0" min="0" max="600" placeholder="最低" />
+              <input id="finderHpMin" type="number" class="input-blue" value="0" min="0" max="800" placeholder="最低" />
               <span>～</span>
-              <input id="finderHpMax" type="number" class="input-blue" min="0" max="600" placeholder="最高 (不限)" />
+              <input id="finderHpMax" type="number" class="input-blue" min="0" max="800" placeholder="最高 (不限)" />
             </div>
           </div>
           <div class="field-group">
@@ -168,11 +170,11 @@
           <div class="field-group">
             <label for="finderSort">結果排序方式</label>
             <select id="finderSort" class="select-blue">
-              <option value="default">預設推薦（最新年份 ＋ 高殘值）</option>
+              <option value="default">預設排列（最新年份 ＋ 低通病風險）</option>
               <option value="year-desc">年份：新 → 舊</option>
               <option value="year-asc">年份：舊 → 新</option>
-              <option value="price-asc">價格：低 → 高</option>
-              <option value="price-desc">價格：高 → 低</option>
+              <option value="msrp-asc">當初新車價：低 → 高</option>
+              <option value="msrp-desc">當初新車價：高 → 低</option>
               <option value="hp-desc">馬力：高 → 低</option>
               <option value="hp-asc">馬力：低 → 高</option>
               <option value="cc-asc">排氣量：小 → 大</option>
@@ -185,32 +187,41 @@
         <div id="finderResultsGrid" class="finder-results-grid"></div>
       </section>
 
-      <!-- 模式 C：全台車款保值排行 -->
-      <section class="card entry-panel" id="entry-ranking">
+      <!-- 模式 C：歷代改款與通病總覽 -->
+      <section class="card entry-panel" id="entry-overview">
         <div class="entry-panel-head">
-          <div class="section-title">台灣市售車款保值率總覽（依近五年車齡平均車商殘值率排序）</div>
-          <div class="section-desc">點擊任一車款即可直接進入該車完整分析，亦可隨時從左上角返回排行頁</div>
+          <div class="section-title">台灣市售車款歷代改款、動力來源與通病總覽</div>
+          <div class="section-desc">彙整全庫車系的改款代數、動力與產地來源、當初新車售價帶及歷史通病風險，點擊任一車款即可進入完整圖鑑</div>
+        </div>
+        <div class="overview-filter-bar">
+          <input id="overviewSearchInput" type="search" class="input-blue" placeholder="篩選品牌、車款、引擎或產地（如 Focus, Toyota, 日本, 渦輪）..." />
+          <select id="overviewRiskFilter" class="select-blue">
+            <option value="all">全部通病風險等級</option>
+            <option value="low">全世代低風險穩健</option>
+            <option value="medium">含中風險需留意世代</option>
+            <option value="high">含高風險歷史通病世代</option>
+          </select>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>排名</th>
                 <th>品牌 / 車款</th>
                 <th>級距</th>
-                <th>最新世代</th>
-                <th>平均車商殘值率</th>
-                <th>風險標籤</th>
+                <th>歷代數量與最新世代</th>
+                <th>產地與動力來源</th>
+                <th>當初新車定價帶</th>
+                <th>歷史通病評估</th>
                 <th>操作</th>
               </tr>
             </thead>
-            <tbody id="rankingTableBody"></tbody>
+            <tbody id="catalogTableBody"></tbody>
           </table>
         </div>
       </section>
     </section>
 
-    <!-- 車輛分析畫面（預設隱藏，選完車或從不懂車找車點進來才會顯示） -->
+    <!-- 車輛世代與通病圖鑑畫面 -->
     <div id="analysisScreen" class="analysis-screen hidden">
       <div class="analysis-topbar">
         <button type="button" id="btnBackToEntry" class="btn-back-entry">← 返回上一頁（重新選車）</button>
@@ -224,150 +235,125 @@
         </div>
       </div>
 
-      <!-- 頁面式分頁切換列（避免一次全部往下滑） -->
-      <nav class="page-tabs-bar" id="pageTabsBar" aria-label="車款分析分頁">
-        <button type="button" class="page-tab-btn active" data-page="overview">1. 行情總覽與歷代外型</button>
-        <button type="button" class="page-tab-btn" data-page="chart">2. 走勢圖與關鍵規格</button>
-        <button type="button" class="page-tab-btn" data-page="cost">3. 養車與整備維修估算</button>
-        <button type="button" class="page-tab-btn" data-page="details">4. 詳細資料與 8891 規格</button>
+      <!-- 4 大核心主軸分頁列 -->
+      <nav class="page-tabs-bar" id="pageTabsBar" aria-label="車款圖鑑分頁">
+        <button type="button" class="page-tab-btn active" data-page="overview">1. 歷代改款與外型圖鑑</button>
+        <button type="button" class="page-tab-btn" data-page="specs">2. 動力規格與來源出處</button>
+        <button type="button" class="page-tab-btn" data-page="newcar">3. 當初新車資訊與編成</button>
+        <button type="button" class="page-tab-btn" data-page="issues">4. 二手常見問題與通病</button>
       </nav>
 
-    <!-- 分頁 1：車款核心行情摘要（依所選年份） -->
-    <section class="card page-panel active" id="page-overview">
-      <div class="hero-top">
-        <div>
-          <div class="hero-title" id="heroTitle"></div>
-          <p class="hero-sub" id="heroSub"></p>
-        </div>
-        <div id="heroBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-      </div>
-
-      <div class="price-legend-bar" aria-label="四大行情價格白話說明">
-        <div class="legend-item" title="當年新車出廠官方定價，用來衡量這台車折舊了多少">
-          <span class="legend-tag">新車原價 MSRP</span>
-          <span class="legend-desc">當年全新牌價（折舊基準）</span>
-        </div>
-        <div class="legend-item" title="向二手車行購買的市場零售價，通常含基本整備與保固">
-          <span class="legend-tag">車商賣價 Dealer</span>
-          <span class="legend-desc">車行含整備零售價</span>
-        </div>
-        <div class="legend-item" title="直接向原車主購買的價格，省去車行店面與利潤空間">
-          <span class="legend-tag">車主自售 Private</span>
-          <span class="legend-desc">個人私下交易參考價</span>
-        </div>
-        <div class="legend-item" title="銀行車貸可估額度與車行收購底價，賣車給車行約落在此區間">
-          <span class="legend-tag">銀行/天書鑑價 Book</span>
-          <span class="legend-desc">貸款額度與車行收購底價</span>
-        </div>
-      </div>
-
-      <div class="kpi-grid" id="kpiGrid"></div>
-
-      <div class="adjust-bar">
-        <label>
-          行駛里程 (萬公里)：
-          <input id="inputMileage" type="number" value="8.0" min="0" max="40" step="0.5" style="width:78px;" />
-        </label>
-        <label>
-          車況等級：
-          <select id="selectCondition">
-            <option value="1.05">原廠認證 / 極美低里程 (+5%)</option>
-            <option value="1.0" selected>正常車況 / 無重大事故 (基準)</option>
-            <option value="0.92">有鈑件更換或待整理 (-8%)</option>
-            <option value="0.82">高風險待修 / 變速箱或底盤異音 (-18%)</option>
-          </select>
-        </label>
-        <span id="mileageHint" style="color:#475569;font-size:0.8rem;"></span>
-      </div>
-
-      <div class="photo-strip-card">
-        <div class="photo-strip-title">歷代外型照片對照（點擊世代照片可快速切換年份與規格）</div>
-        <div class="photo-strip" id="photoStrip"></div>
-      </div>
-    </section>
-
-    <!-- 分頁 2：走勢圖 + 關鍵規格速覽 -->
-    <section class="card page-panel" id="page-chart">
-      <div class="chart-header">
-        <div>
-          <div class="section-title">跨世代價格走勢與殘值率分析圖</div>
-          <div class="section-desc">垂直紫線為「★ 大改款年份」，淡紅底色為「高風險通病 / 殘值劇降區間」</div>
-        </div>
-        <div class="mode-pills">
-          <button id="btnModePrice" class="mode-pill active">價格走勢 (萬元)</button>
-          <button id="btnModeResidual" class="mode-pill">殘值率 (%)</button>
-        </div>
-      </div>
-      <div class="chart-legend" id="chartLegend"></div>
-      <div class="chart-box">
-        <canvas id="trendCanvas"></canvas>
-        <div class="chart-tooltip" id="chartTooltip"></div>
-      </div>
-
-      <!-- 關鍵規格速覽（6項核心規格一眼看完） -->
-      <div class="quick-specs-grid" id="quickSpecsGrid"></div>
-    </section>
-
-    <!-- 分頁 3：養車成本、保險估算 與 依年份需維修品項估算 -->
-    <section class="card page-panel" id="page-cost">
-      <div class="chart-header">
-        <div>
-          <div class="section-title">養車成本、保險估算與年份整備維修預估</div>
-          <div class="section-desc">依所選車款、排氣量、車齡與里程，幫買家預估每年持有花費及「買回家後可能需整理維修的品項與費用」</div>
-        </div>
-        <div class="adjust-bar" style="margin-top:0;padding:6px 12px;">
-          <label>
-            年行駛里程：
-            <select id="selectAnnualKm">
-              <option value="8000">8,000 km (少開代步)</option>
-              <option value="12000" selected>12,000 km (一般通勤)</option>
-              <option value="20000">20,000 km (高里程業務)</option>
-            </select>
-          </label>
-          <label>
-            車體險方案：
-            <select id="selectInsurancePlan">
-              <option value="basic">僅強制險 + 第三人超額 (高齡老車推薦)</option>
-              <option value="bing" selected>強制 + 第三人 + 丙式車碰車 (中古車主流)</option>
-              <option value="yi">強制 + 第三人 + 乙式全險 (5年內新古車)</option>
-            </select>
-          </label>
-        </div>
-      </div>
-      <div class="cost-grid" id="costEstimationGrid"></div>
-    </section>
-
-    <!-- 分頁 4：詳細資料（8891 完整規格 / 通病 / 世代差異 / 明細表） -->
-    <section class="card page-panel" id="page-details">
-      <div class="details-header">
-        <div>
-          <div class="section-title">詳細資料與深度分析</div>
-          <div class="section-desc">包含 8891 完整規格表、單款通病與維修費用、大改款世代差異及歷年交易明細</div>
-        </div>
-      </div>
-
-      <div id="detailsWrapper">
-        <div class="detail-tabs" id="detailTabs">
-          <button class="detail-tab active" data-tab="specs">8891 完整規格</button>
-          <button class="detail-tab" data-tab="issues">單款通病與維修</button>
-          <button class="detail-tab" data-tab="gens">大改款世代差異</button>
-          <button class="detail-tab" data-tab="history">歷年行情明細表</button>
-          <button class="detail-tab" data-tab="sources">公信力資料庫來源</button>
+      <!-- 分頁 1：歷代改款代數、外型照片與沿革時間軸 -->
+      <section class="card page-panel active" id="page-overview">
+        <div class="hero-top">
+          <div>
+            <div class="hero-title" id="heroTitle"></div>
+            <p class="hero-sub" id="heroSub"></p>
+          </div>
+          <div id="heroBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
         </div>
 
-        <div class="detail-body" id="detailBody"></div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="photo-strip-card">
+          <div class="photo-strip-title">歷代外型照片與改款代數對照（點擊世代照片可快速切換年份與規格）</div>
+          <div class="photo-strip" id="photoStrip"></div>
+        </div>
+
+        <div class="evolution-section">
+          <div class="section-head-inline">
+            <div>
+              <div class="section-title">歷代改款沿革時間軸（大改款 / 小改款脈絡）</div>
+              <div class="section-desc">完整呈現本車系各世代改款年份、底盤與產地轉換、重大變革與搭載動力版本</div>
+            </div>
+          </div>
+          <div class="evolution-timeline" id="genEvolutionTimeline"></div>
+        </div>
+      </section>
+
+      <!-- 分頁 2：動力規格來源與歷代動力演進 -->
+      <section class="card page-panel" id="page-specs">
+        <div class="details-header">
+          <div>
+            <div class="section-title">動力規格來源與底盤結構詳情</div>
+            <div class="section-desc">檢視引擎代號、排氣量與輸出、變速箱架構、懸吊形式、底盤平台及生產產地來源</div>
+          </div>
+        </div>
+
+        <div id="specsTrimPills" class="trim-pills-row"></div>
+        <div class="quick-specs-grid" id="quickSpecsGrid"></div>
+        <div class="specs-full-grid" id="specsFullGrid" style="margin-top:14px;"></div>
+
+        <div class="sub-block">
+          <div class="section-title" style="margin-bottom:4px;">歷代動力系統與產地平台演進對照</div>
+          <div class="section-desc" style="margin-bottom:12px;">橫跨所有改款世代，比較引擎代號、變速箱、馬力扭力、產地與底盤平台的世代更換軌跡</div>
+          <div class="table-wrap" id="powertrainHistoryWrap"></div>
+        </div>
+      </section>
+
+      <!-- 分頁 3：當初新車資訊、全車系編成與歷年發售年表 -->
+      <section class="card page-panel" id="page-newcar">
+        <div class="details-header">
+          <div>
+            <div class="section-title">當初新車資訊、規格編成與出廠年表</div>
+            <div class="section-desc">還原該年式與世代於新車上市時的官方定價、編成差異、尺寸安全配備與法定牌燃稅級距</div>
+          </div>
+        </div>
+
+        <div class="newcar-highlight-grid" id="newCarHighlightGrid"></div>
+
+        <div class="sub-block">
+          <div class="section-title" style="margin-bottom:4px;" id="newCarTrimsTitle">該世代當年新車全車系編成對照</div>
+          <div class="section-desc" style="margin-bottom:12px;">點擊任一編成列可立即切換目前檢視的動力版本</div>
+          <div class="table-wrap" id="newCarTrimsTableWrap"></div>
+        </div>
+
+        <div class="sub-block">
+          <div class="section-title" style="margin-bottom:4px;">歷代年式與新車改款年表</div>
+          <div class="section-desc" style="margin-bottom:12px;">記錄各年度對應世代、大改款 / 小改款節點、當初新車官方定價 (MSRP) 與底盤產地</div>
+          <div class="table-wrap" id="newCarTimelineWrap"></div>
+        </div>
+      </section>
+
+      <!-- 分頁 4：二手車常見問題、歷史通病與看車必檢清單 -->
+      <section class="card page-panel" id="page-issues">
+        <div class="details-header">
+          <div>
+            <div class="section-title">二手車常見問題、歷史通病與看車檢查重點</div>
+            <div class="section-desc">彙整當前世代與全車系歷代已知通病、好發里程症狀、修繕參考與購車避坑檢查清單</div>
+          </div>
+        </div>
+
+        <div id="currentIssueBanner" class="issue-summary-banner"></div>
+        <div id="currentIssuesStack" class="issues-stack"></div>
+
+        <div class="sub-block">
+          <div class="section-title" style="margin-bottom:4px;">全車系跨世代歷史通病總覽</div>
+          <div class="section-desc" style="margin-bottom:12px;">快速比對這台車不同世代各自有哪些歷史通病，幫助判斷哪個世代機械體質最成熟</div>
+          <div id="allGensIssuesList" class="all-gens-issues"></div>
+        </div>
+
+        <div class="sub-block">
+          <div class="section-title" style="margin-bottom:4px;" id="ageChecklistTitle">依車齡與動力形式：二手看車必檢項目</div>
+          <div class="section-desc" style="margin-bottom:12px;">依所選年份車齡及動力型態（燃油 / 油電 / 渦輪 / 純電）整理的實車檢查重點</div>
+          <div id="ageInspectionGrid" class="checklist-grid"></div>
+        </div>
+
+        <div class="sub-block">
+          <div class="section-title" style="margin-bottom:4px;">規格與通病資料庫整理來源</div>
+          <div class="gen-list" id="sourcesGrid"></div>
+        </div>
 
         <div class="detail-youtube-bar">
           <div class="detail-youtube-info">
-            <span class="detail-youtube-tag">03 / 車市實價檔案</span>
-            <span class="detail-youtube-desc" id="detailYoutubeDesc">延伸觀看實車世代拆解、中古折舊與養車成本實測影片</span>
+            <span class="detail-youtube-tag">03 / AUTO ARCHIVE</span>
+            <span class="detail-youtube-desc" id="detailYoutubeDesc">延伸觀看實車世代拆解、動力結構與常見通病解析影片</span>
           </div>
           <a id="detailYoutubeLink" href="https://www.youtube.com/channel/UC9vw9-i6Sgr1xZv1-2PwgDQ" target="_blank" rel="noopener noreferrer" class="detail-youtube-btn">
-            前往 YouTube 觀看實價檔案 →
+            前往 YouTube 觀看實車解析 →
           </a>
         </div>
-      </div>
-    </section>
+      </section>
     </div><!-- /#analysisScreen -->
   </main>
 
@@ -382,7 +368,6 @@
     </div>
   </footer>
 
-  <script src="js/chart.js?v=20261116"></script>
-  <script src="js/app.js?v=20261116"></script>
+  <script src="js/app.js?v=20261230"></script>
 </body>
 </html>

@@ -1,9 +1,6 @@
 /**
- * 台灣中古車實價趨勢與世代資料庫 - 白底藍框簡約版主程式
- */
-
-/**
- * 台灣中古車實價趨勢與世代資料庫 - 白底藍框簡約版主程式
+ * 台灣汽車歷代改款、動力規格與歷史通病資料庫 - 主程式
+ * 專注呈現：歷代改款代數、動力規格來源、當初新車資訊、二手車常見問題與歷史通病
  */
 
 const BRAND_LOGOS = {
@@ -47,10 +44,80 @@ const BRAND_LOGOS = {
   Maserati: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 4v18M7 9v5c0 2 6 3 6 3s6-1 6-3V9"/></svg>`,
 };
 
-function getBrandLogoSvg(brand, large = false) {
-  const svg = BRAND_LOGOS[brand] || `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>`;
-  return `<span class="${large ? "brand-icon-lg" : "brand-icon"}">${svg}</span>`;
-}
+const BRAND_ZH_MAP = {
+  "Aston Martin": "奧斯頓·馬丁",
+  "Audi": "奧迪",
+  "Bentley": "賓利",
+  "BMW": "寶馬",
+  "Citroen": "雪鐵龍",
+  "Citroën": "雪鐵龍",
+  "Daihatsu": "大發",
+  "Ferrari": "法拉利",
+  "Fiat": "飛雅特",
+  "Ford": "福特",
+  "Honda": "本田",
+  "Hyundai": "現代",
+  "Infiniti": "極致",
+  "Jaguar": "捷豹",
+  "Jeep": "吉普",
+  "Kia": "起亞",
+  "Lamborghini": "藍寶堅尼",
+  "Land Rover": "荒原路華",
+  "Lexus": "凌志",
+  "Luxgen": "納智捷",
+  "Maserati": "瑪莎拉蒂",
+  "Mazda": "馬自達",
+  "McLaren": "麥拉倫",
+  "Mercedes-Benz": "賓士",
+  "MG": "名爵",
+  "MINI": "迷你",
+  "Mini": "迷你",
+  "Mitsubishi": "三菱",
+  "Nissan": "日產",
+  "Opel": "歐寶",
+  "Peugeot": "寶獅",
+  "Porsche": "保時捷",
+  "Proton": "寶騰",
+  "Renault": "雷諾",
+  "Saab": "紳寶",
+  "Skoda": "斯柯達",
+  "Škoda": "斯柯達",
+  "Smart": "司馬特",
+  "SsangYong": "雙龍",
+  "Subaru": "速霸陸",
+  "Suzuki": "鈴木",
+  "Tesla": "特斯拉",
+  "Toyota": "豐田",
+  "Volkswagen": "福斯",
+  "Volvo": "富豪",
+};
+
+const ARCHIVE_SOURCES = [
+  {
+    name: "台灣原廠年式型錄與車主手冊",
+    type: "新車上市與動力規格基準",
+    credibility: "高（確認歷代改款年份、當初新車 MSRP 定價、引擎代號與安全編成）",
+    description: "記錄各車系在台導入之大/小改款年分、原廠建議售價、動力排氣量與軸距尺碼。",
+  },
+  {
+    name: "8891 新車規格庫與世代對照",
+    type: "第三方車型百科資料庫",
+    credibility: "高（涵蓋歷代變速箱型號、底盤懸吊與原廠配備差異）",
+    description: "對照台灣市場各世代與不同版本（自然進氣 / 渦輪 / 油電 / 手排）的機械配置。",
+  },
+  {
+    name: "產地與底盤平台技術檔案",
+    type: "製造工廠與共用平台溯源",
+    credibility: "高（區分國產代工與原裝進口廠區及共用底盤血緣）",
+    description: "標註國瑞、福特六和、台灣本田等國產廠與日本/德國/歐洲原裝進口來源及共用平台。",
+  },
+  {
+    name: "台灣保養廠實務與車系社團通病彙整",
+    type: "長期妥善率與歷史通病紀錄",
+    credibility: "中高（彙整高里程實際故障案例、好發里程與檢修重點）",
+    description: "歸納變速箱閥體、冷卻水路、底盤橡膠與環保線組等歷代常見問題及看車檢查項目。",
+  },
+];
 
 const state = {
   db: null,
@@ -59,17 +126,35 @@ const state = {
   selectedCarId: null,
   selectedYear: null,
   selectedTrimIdx: 0,
-  chartMode: "price",
-  entryMode: "manual", // 'manual' | 'finder'
+  entryMode: "manual", // 'manual' | 'finder' | 'overview'
   lastEntryMode: "manual",
   inAnalysis: false,
-  activeDetailTab: "specs", // 'specs' | 'issues' | 'gens' | 'history' | 'sources'
-  chart: null,
+  activePage: "overview", // 'overview' | 'specs' | 'newcar' | 'issues'
 };
 
-async function initApp() {
-  state.chart = new MarketTrendChart("trendCanvas", "chartTooltip");
+function escHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
+function getBrandLogoSvg(brand, large = false) {
+  const svg =
+    BRAND_LOGOS[brand] ||
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>`;
+  return `<span class="${large ? "brand-icon-lg" : "brand-icon"}">${svg}</span>`;
+}
+
+function formatBrandLabel(brand) {
+  const clean = String(brand || "").trim();
+  const zh = BRAND_ZH_MAP[clean];
+  return zh ? `${clean} ${zh}` : clean;
+}
+
+async function initApp() {
   try {
     const resp = await fetch("data/cars_db.json");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -78,7 +163,7 @@ async function initApp() {
     document.getElementById("mainContainer").innerHTML = `
       <div class="card">
         <h2 style="color:#991B1B;">無法載入資料庫 (data/cars_db.json)</h2>
-        <p style="margin-top:8px;color:#57534E;">請雙擊 <strong>啟動中古車分析網站.bat</strong> 或透過 GitHub Pages 開啟。</p>
+        <p style="margin-top:8px;color:#57534E;">請確認網站靜態資源完整或透過本地伺服器開啟。</p>
       </div>
     `;
     return;
@@ -88,13 +173,12 @@ async function initApp() {
     a.localeCompare(b, "en", { sensitivity: "base" })
   );
   document.getElementById("headerMetaChip").textContent =
-    `${state.brands.length} 品牌 ・ ${state.db.meta.total_models} 車系 ・ ${state.db.meta.total_year_records} 筆年式`;
+    `${state.brands.length} 品牌 ・ ${state.db.meta.total_models} 車系 ・ ${state.db.meta.total_generations} 世代`;
 
   renderBrandControls();
-  renderRankingTable();
+  renderCatalogOverviewTable();
   bindEvents();
 
-  // 初始化預設選單值（僅預先填入下拉選單，不主動顯示車輛分析畫面）
   const defaultCar = state.db.cars.find((c) => c.id === "ford-focus") || state.db.cars[0];
   selectBrand(defaultCar.brand, defaultCar.id);
   renderSmartFinder();
@@ -145,45 +229,9 @@ function bindEvents() {
     }
   });
 
-  ["inputMileage", "selectCondition"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", () => {
-      renderHeroAndKpis();
-      renderCostAndMaintenance();
-    });
-    document.getElementById(id).addEventListener("change", () => {
-      renderHeroAndKpis();
-      renderCostAndMaintenance();
-    });
-  });
-
-  ["selectAnnualKm", "selectInsurancePlan"].forEach((id) => {
-    document.getElementById(id).addEventListener("change", renderCostAndMaintenance);
-  });
-
-  document.getElementById("btnModePrice").addEventListener("click", () => {
-    state.chartMode = "price";
-    updateChartLegendAndButtons();
-    renderChart();
-  });
-
-  document.getElementById("btnModeResidual").addEventListener("click", () => {
-    state.chartMode = "residual";
-    updateChartLegendAndButtons();
-    renderChart();
-  });
-
   document.querySelectorAll(".page-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       switchPage(btn.dataset.page);
-    });
-  });
-
-  document.querySelectorAll(".detail-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.activeDetailTab = btn.dataset.tab;
-      document.querySelectorAll(".detail-tab").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderDetailBody();
     });
   });
 
@@ -215,10 +263,19 @@ function bindEvents() {
     renderAllCarViews();
   });
 
-  ["finderGoal", "finderBody", "finderMaxCc", "finderTransmission", "finderPowertrain", "finderSort"].forEach((id) => {
+  [
+    "finderGoal",
+    "finderBody",
+    "finderOrigin",
+    "finderMaxCc",
+    "finderTransmission",
+    "finderPowertrain",
+    "finderSort",
+  ].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener("change", renderSmartFinder);
   });
+
   document.getElementById("finderPowertrain")?.addEventListener("change", (e) => {
     const maxCcEl = document.getElementById("finderMaxCc");
     if (!maxCcEl) return;
@@ -229,10 +286,17 @@ function bindEvents() {
       maxCcEl.disabled = false;
     }
   });
-  ["finderBudgetMin", "finderBudgetMax", "finderHpMin", "finderHpMax", "finderYearMin", "finderYearMax"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", renderSmartFinder);
-    document.getElementById(id).addEventListener("change", renderSmartFinder);
+
+  ["finderHpMin", "finderHpMax", "finderYearMin", "finderYearMax"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", renderSmartFinder);
+      el.addEventListener("change", renderSmartFinder);
+    }
   });
+
+  document.getElementById("overviewSearchInput")?.addEventListener("input", renderCatalogOverviewTable);
+  document.getElementById("overviewRiskFilter")?.addEventListener("change", renderCatalogOverviewTable);
 }
 
 function switchEntryMode(mode) {
@@ -245,6 +309,8 @@ function switchEntryMode(mode) {
   });
   if (mode === "finder") {
     renderSmartFinder();
+  } else if (mode === "overview") {
+    renderCatalogOverviewTable();
   }
 }
 
@@ -283,69 +349,13 @@ function syncAnalysisQuickSelectors() {
 }
 
 function switchPage(pageKey) {
+  state.activePage = pageKey;
   document.querySelectorAll(".page-tab-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.page === pageKey);
   });
   document.querySelectorAll(".page-panel").forEach((p) => {
     p.classList.toggle("active", p.id === `page-${pageKey}`);
   });
-  if (pageKey === "chart") {
-    requestAnimationFrame(() => renderChart());
-  }
-}
-
-const BRAND_ZH_MAP = {
-  "Aston Martin": "奧斯頓·馬丁",
-  "Audi": "奧迪",
-  "Bentley": "賓利",
-  "BMW": "寶馬",
-  "Citroen": "雪鐵龍",
-  "Citroën": "雪鐵龍",
-  "Daihatsu": "大發",
-  "Ferrari": "法拉利",
-  "Fiat": "飛雅特",
-  "Ford": "福特",
-  "Honda": "本田",
-  "Hyundai": "現代",
-  "Infiniti": "極致",
-  "Jaguar": "捷豹",
-  "Jeep": "吉普",
-  "Kia": "起亞",
-  "Lamborghini": "藍寶堅尼",
-  "Land Rover": "荒原路華",
-  "Lexus": "凌志",
-  "Luxgen": "納智捷",
-  "Maserati": "瑪莎拉蒂",
-  "Mazda": "馬自達",
-  "McLaren": "麥拉倫",
-  "Mercedes-Benz": "賓士",
-  "MG": "名爵",
-  "MINI": "迷你",
-  "Mini": "迷你",
-  "Mitsubishi": "三菱",
-  "Nissan": "日產",
-  "Opel": "歐寶",
-  "Peugeot": "寶獅",
-  "Porsche": "保時捷",
-  "Proton": "寶騰",
-  "Renault": "雷諾",
-  "Saab": "紳寶",
-  "Skoda": "斯柯達",
-  "Škoda": "斯柯達",
-  "Smart": "司馬特",
-  "SsangYong": "雙龍",
-  "Subaru": "速霸陸",
-  "Suzuki": "鈴木",
-  "Tesla": "特斯拉",
-  "Toyota": "豐田",
-  "Volkswagen": "福斯",
-  "Volvo": "富豪"
-};
-
-function formatBrandLabel(brand) {
-  const clean = String(brand || "").trim();
-  const zh = BRAND_ZH_MAP[clean];
-  return zh ? `${clean} ${zh}` : clean;
 }
 
 function renderBrandControls() {
@@ -353,9 +363,9 @@ function renderBrandControls() {
   menu.innerHTML = state.brands
     .map(
       (b) => `
-      <button type="button" class="custom-dropdown-item" data-brand="${b}" onclick="pickBrandFromMenu('${b}')">
+      <button type="button" class="custom-dropdown-item" data-brand="${escHtml(b)}" onclick="pickBrandFromMenu('${escHtml(b)}')">
         ${getBrandLogoSvg(b)}
-        <span>${formatBrandLabel(b)}</span>
+        <span>${escHtml(formatBrandLabel(b))}</span>
       </button>
     `
     )
@@ -369,7 +379,7 @@ function pickBrandFromMenu(brand) {
 
 function selectBrand(brand, preferredCarId = null) {
   state.selectedBrand = brand;
-  document.getElementById("brandDropdownLabel").innerHTML = `${getBrandLogoSvg(brand)}<span>${brand}</span>`;
+  document.getElementById("brandDropdownLabel").innerHTML = `${getBrandLogoSvg(brand)}<span>${escHtml(brand)}</span>`;
   document.querySelectorAll(".custom-dropdown-item").forEach((item) => {
     item.classList.toggle("active", item.dataset.brand === brand);
   });
@@ -377,12 +387,11 @@ function selectBrand(brand, preferredCarId = null) {
   const brandCars = state.db.cars.filter((c) => c.brand === brand);
   const selModel = document.getElementById("selectModel");
   selModel.innerHTML = brandCars
-    .map((c) => `<option value="${c.id}">${c.model} (${c.category})</option>`)
+    .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.model)} (${escHtml(c.category)})</option>`)
     .join("");
 
-  const targetCarId = preferredCarId && brandCars.some((c) => c.id === preferredCarId)
-    ? preferredCarId
-    : brandCars[0].id;
+  const targetCarId =
+    preferredCarId && brandCars.some((c) => c.id === preferredCarId) ? preferredCarId : brandCars[0].id;
 
   selectCar(targetCarId);
 }
@@ -398,11 +407,10 @@ function selectCar(carId) {
     .reverse()
     .map((pt) => {
       const majorTxt = pt.is_major_change ? " ★大改款" : "";
-      return `<option value="${pt.year}">${pt.year} 年式 (${pt.gen_name})${majorTxt}</option>`;
+      return `<option value="${pt.year}">${pt.year} 年式 (${escHtml(pt.gen_name)})${majorTxt}</option>`;
     })
     .join("");
 
-  // 預設選中間偏實用的年份（或最新前3年）
   const defaultPt = car.timeline[Math.max(0, car.timeline.length - 3)];
   state.selectedYear = defaultPt.year;
   selYear.value = String(state.selectedYear);
@@ -423,40 +431,19 @@ function populateTrimSelect() {
   }
 
   selTrim.innerHTML = gen.trims
-    .map((t, idx) => `<option value="${idx}">${t.trim_name}</option>`)
+    .map((t, idx) => `<option value="${idx}">${escHtml(t.trim_name)}</option>`)
     .join("");
   selTrim.value = String(state.selectedTrimIdx);
 
   if (gen.trims.length > 1) {
     badge.textContent = `${gen.trims.length} 種規格`;
     badge.style.display = "inline-block";
-    hint.innerHTML = `<span>⚠</span><span>此世代有 <strong>${gen.trims.length}</strong> 種不同版本規格（例如引擎/油電/性能版差異），請務必確認版本以免誤判行情與稅金！</span>`;
+    hint.innerHTML = `<span>⚠</span><span>此世代有 <strong>${gen.trims.length}</strong> 種不同動力／編成規格（例如自然進氣、渦輪、油電或變速箱差異），請確認版本以比對正確的動力來源、新車售價與稅金資訊！</span>`;
     hint.classList.add("visible");
   } else {
     badge.style.display = "none";
     hint.classList.remove("visible");
   }
-}
-
-function getSelectedTrim() {
-  const gen = getSelectedGen();
-  return gen.trims[state.selectedTrimIdx] || gen.trims[0];
-}
-
-function getVariantRatio() {
-  const gen = getSelectedGen();
-  const baseTrim = gen.trims[0];
-  const curTrim = getSelectedTrim();
-  if (!baseTrim || !curTrim || !baseTrim.msrp_wan || !curTrim.msrp_wan) return 1.0;
-  return curTrim.msrp_wan / baseTrim.msrp_wan;
-}
-
-function triggerAnim(elId) {
-  const el = document.getElementById(elId);
-  if (!el) return;
-  el.classList.remove("anim-enter");
-  void el.offsetWidth;
-  el.classList.add("anim-enter");
 }
 
 function getCurrentCar() {
@@ -474,101 +461,112 @@ function getSelectedGen() {
   return car.generations.find((g) => g.gen_id === pt.gen_id) || car.generations[0];
 }
 
+function getSelectedTrim() {
+  const gen = getSelectedGen();
+  return gen.trims[state.selectedTrimIdx] || gen.trims[0];
+}
+
+function getEffectiveMsrpWan(pt, gen, trim) {
+  if (trim && Number.isFinite(Number(trim.msrp_wan)) && Number(trim.msrp_wan) > 0) {
+    return Number(trim.msrp_wan);
+  }
+  return Number(pt?.msrp || 0);
+}
+
+function triggerAnim(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.classList.remove("anim-enter");
+  void el.offsetWidth;
+  el.classList.add("anim-enter");
+}
+
 function renderAllCarViews() {
   if (!state.inAnalysis) return;
   syncAnalysisQuickSelectors();
-  renderHeroAndKpis();
-  renderPhotoStrip();
-  updateChartLegendAndButtons();
-  renderChart();
-  renderQuickSpecs();
-  renderCostAndMaintenance();
-  renderDetailBody();
+  renderOverviewPage();
+  renderSpecsPage();
+  renderNewCarPage();
+  renderIssuesPage();
 
-  ["kpiGrid", "quickSpecsGrid", "costEstimationGrid", "detailBody"].forEach(triggerAnim);
+  ["kpiGrid", "genEvolutionTimeline", "quickSpecsGrid", "newCarHighlightGrid", "currentIssuesStack"].forEach(triggerAnim);
 }
 
-function renderHeroAndKpis() {
+function getRiskMeta(level) {
+  if (level === "high") {
+    return {
+      badgeClass: "tag-risk-high",
+      badgeText: "⚠ 含高風險歷史通病",
+      shortText: "高風險通病",
+      color: "var(--red)",
+    };
+  }
+  if (level === "medium") {
+    return {
+      badgeClass: "tag-risk-med",
+      badgeText: "● 需留意特定通病",
+      shortText: "中風險留意",
+      color: "var(--orange)",
+    };
+  }
+  return {
+    badgeClass: "tag-risk-low",
+    badgeText: "✓ 機械體質穩健",
+    shortText: "低風險穩健",
+    color: "var(--green)",
+  };
+}
+
+function renderOverviewPage() {
   const car = getCurrentCar();
   const pt = getSelectedPoint();
   const gen = getSelectedGen();
   const trim = getSelectedTrim();
-  const ratio = getVariantRatio();
+  const genIndex = Math.max(0, car.generations.findIndex((g) => g.gen_id === gen.gen_id));
+  const riskMeta = getRiskMeta(pt.alert_level);
+  const effMsrp = getEffectiveMsrpWan(pt, gen, trim);
+  const yrSpan = gen.years.length ? `${gen.years[0]}–${gen.years[gen.years.length - 1]}` : `${pt.year}`;
 
   document.getElementById("heroTitle").innerHTML = `
     ${getBrandLogoSvg(car.brand, true)}
-    <span>${car.brand} ${car.model} ・ ${pt.year} 年式</span>
-    <span class="tag-blue">${gen.gen_name}</span>
-    <span class="tag-blue" style="background:var(--sage-soft);border-color:#C8DDD0;color:var(--blue-primary);">${trim.trim_name}</span>
+    <span>${escHtml(car.brand)} ${escHtml(car.model)} ・ ${pt.year} 年式</span>
+    <span class="tag-blue">${escHtml(gen.gen_name)}</span>
+    <span class="tag-blue" style="background:var(--sage-soft);border-color:#C8DDD0;color:var(--blue-primary);">${escHtml(trim.trim_name)}</span>
   `;
   document.getElementById("heroSub").textContent = car.summary;
 
-  const riskBadge =
-    pt.alert_level === "high"
-      ? `<span class="tag-risk-high">⚠ 高風險通病 / 殘值劇降區間</span>`
-      : pt.alert_level === "medium"
-      ? `<span class="tag-risk-med">● 需留意特定通病</span>`
-      : `<span class="tag-risk-low">✓ 市場保值穩健</span>`;
+  const genCountBadge = `<span class="tag-blue">第 ${genIndex + 1} / ${car.generations.length} 世代</span>`;
   const majorBadge = pt.is_major_change ? `<span class="tag-major">★ 大改款年份</span>` : "";
-  document.getElementById("heroBadges").innerHTML = `${majorBadge}${riskBadge}`;
+  document.getElementById("heroBadges").innerHTML = `${genCountBadge}${majorBadge}<span class="${riskMeta.badgeClass}">${riskMeta.badgeText}</span>`;
 
-  // 里程、車況與版本價差微調係數
-  const mileageWan = parseFloat(document.getElementById("inputMileage").value) || 0;
-  const condFactor = parseFloat(document.getElementById("selectCondition").value) || 1.0;
-  const expectedMileage = pt.age_years * 1.2;
-  const mileageFactor = Math.max(0.85, Math.min(1.12, 1 - (mileageWan - expectedMileage) * 0.012));
-
-  const effMsrp = pt.msrp * ratio;
-  const dealerVal = (pt.dealer * ratio * mileageFactor * condFactor).toFixed(1);
-  const privateVal = (pt.private * ratio * mileageFactor * condFactor).toFixed(1);
-  const bookVal = (pt.book * ratio * mileageFactor * condFactor).toFixed(1);
-
-  document.getElementById("mileageHint").textContent =
-    `該年式合理參考里程：約 ${expectedMileage.toFixed(1)} 萬 km（此版本當年新車價約 ${effMsrp.toFixed(1)} 萬）`;
+  const ccDisplay = Number(trim.displacement_cc) === 0 ? "純電無排氣量" : `${Number(trim.displacement_cc).toLocaleString()} cc`;
+  const hpShort = String(trim.horsepower || "").split("/")[0].trim();
 
   document.getElementById("kpiGrid").innerHTML = `
     <div class="kpi-box primary">
-      <div class="kpi-label">認證車商合理售價 (8891/SUM/ABC)</div>
-      <div class="kpi-value" style="color:var(--blue-dark);">${dealerVal} 萬</div>
-      <div class="kpi-sub">殘值率 ${pt.residual_dealer_pct}% ・ 含整理與保固</div>
+      <div class="kpi-label">歷代改款代數與世代跨度</div>
+      <div class="kpi-value" style="color:var(--blue-dark);">第 ${genIndex + 1} 代 / 共 ${car.generations.length} 代</div>
+      <div class="kpi-sub">${yrSpan} ・ ${gen.is_major_change ? "大改款世代" : "小改款世代"} (${gen.major_change_year})</div>
     </div>
     <div class="kpi-box">
-      <div class="kpi-label">非第三方民間自售實價 (PTT/社團)</div>
-      <div class="kpi-value" style="color:var(--green);">${privateVal} 萬</div>
-      <div class="kpi-sub">車商價差約 +${(pt.dealer_private_spread_wan * ratio).toFixed(1)} 萬</div>
+      <div class="kpi-label">動力規格與產地來源</div>
+      <div class="kpi-value" style="font-size:1.18rem;color:var(--text-main);">${escHtml(ccDisplay)} ・ ${escHtml(hpShort)}</div>
+      <div class="kpi-sub">${escHtml(trim.engine_code)} ｜ ${escHtml(gen.origin)}</div>
     </div>
     <div class="kpi-box">
-      <div class="kpi-label">權威車訊 (天書) 收購基準</div>
-      <div class="kpi-value" style="color:var(--orange);">${bookVal} 萬</div>
-      <div class="kpi-sub">銀行貸款與車商估收錨點</div>
+      <div class="kpi-label">當初新車資訊 (MSRP / 稅金)</div>
+      <div class="kpi-value" style="color:var(--blue-primary);">${effMsrp.toFixed(1)} 萬元</div>
+      <div class="kpi-sub">${pt.year} 年式新車定價 ｜ 年稅 ${Number(trim.annual_tax_ntd || 0).toLocaleString()} 元</div>
     </div>
     <div class="kpi-box">
-      <div class="kpi-label">年度稅金 (牌照+燃料費)</div>
-      <div class="kpi-value" style="color:var(--text-main);">${trim.annual_tax_ntd.toLocaleString()} 元</div>
-      <div class="kpi-sub">${trim.displacement_cc} cc ・ 年均折舊 ${(pt.avg_annual_depreciation_wan * ratio).toFixed(2)} 萬/年</div>
+      <div class="kpi-label">二手歷史通病風險</div>
+      <div class="kpi-value" style="font-size:1.25rem;color:${riskMeta.color};">${riskMeta.shortText}</div>
+      <div class="kpi-sub">本世代收錄 ${(gen.common_issues || []).length} 項常見問題與檢修重點</div>
     </div>
   `;
-}
 
-function updateChartLegendAndButtons() {
-  document.getElementById("btnModePrice").classList.toggle("active", state.chartMode === "price");
-  document.getElementById("btnModeResidual").classList.toggle("active", state.chartMode === "residual");
-
-  const legend = document.getElementById("chartLegend");
-  if (state.chartMode === "price") {
-    legend.innerHTML = `
-      <span class="legend-item"><span class="legend-line" style="background:#A8A29E;"></span>當年新車 MSRP</span>
-      <span class="legend-item"><span class="legend-line" style="background:#1B4332;"></span>認證車商均價</span>
-      <span class="legend-item"><span class="legend-line" style="background:#40916C;"></span>非第三方民間自售實價</span>
-      <span class="legend-item"><span class="legend-line" style="background:#B45309;"></span>權威天書基準</span>
-    `;
-  } else {
-    legend.innerHTML = `
-      <span class="legend-item"><span class="legend-line" style="background:#1B4332;"></span>車商殘值率 (%)</span>
-      <span class="legend-item"><span class="legend-line" style="background:#40916C;"></span>民間自售殘值率 (%)</span>
-      <span class="legend-item"><span class="legend-line" style="background:#B45309;"></span>天書殘值率 (%)</span>
-    `;
-  }
+  renderPhotoStrip();
+  renderEvolutionTimeline();
 }
 
 function renderPhotoStrip() {
@@ -577,18 +575,20 @@ function renderPhotoStrip() {
   const stripEl = document.getElementById("photoStrip");
 
   stripEl.innerHTML = car.generations
-    .map((g) => {
+    .map((g, idx) => {
       const yr = `${g.years[0]}–${g.years[g.years.length - 1]}`;
       const active = g.gen_id === currentGen.gen_id ? "active" : "";
+      const changeTag = g.is_major_change ? "大改款" : "小改款";
       return `
-        <div class="gen-photo-card ${active}" onclick="jumpToGen('${g.gen_id}')">
+        <div class="gen-photo-card ${active}" onclick="jumpToGen('${escHtml(g.gen_id)}')">
           <div class="gen-photo-wrap">
-            <img id="img-${g.gen_id}" class="gen-photo-thumb" alt="${car.brand} ${car.model} ${g.gen_name}" />
+            <span class="gen-photo-badge">第 ${idx + 1} 代 · ${changeTag}</span>
+            <img id="img-${escHtml(g.gen_id)}" class="gen-photo-thumb" alt="${escHtml(car.brand)} ${escHtml(car.model)} ${escHtml(g.gen_name)}" />
           </div>
           <div class="gen-photo-body">
-            <div class="gen-photo-name">${g.gen_name}</div>
-            <div class="gen-photo-years">${yr}</div>
-            <div class="gen-photo-credit" id="credit-${g.gen_id}">載入圖片中...</div>
+            <div class="gen-photo-name">${escHtml(g.gen_name)}</div>
+            <div class="gen-photo-years">${yr} ｜ ${escHtml(g.origin)}</div>
+            <div class="gen-photo-credit" id="credit-${escHtml(g.gen_id)}">載入圖片中...</div>
           </div>
         </div>
       `;
@@ -603,379 +603,459 @@ function loadGenPhoto(gen) {
   const creditEl = document.getElementById(`credit-${gen.gen_id}`);
   if (!imgEl || !creditEl) return;
 
-  // 優先使用本地去背白底圖 (assets/cars/<gen_id>.jpg)，若尚未補圖則顯示佔位圖
   const localUrl = `assets/cars/${gen.gen_id}.jpg`;
   imgEl.onload = () => {
     if (!imgEl.src.endsWith("placeholder.svg")) {
-      creditEl.textContent = "去背白底圖 (實拍 / 原廠圖庫)";
+      creditEl.textContent = "實車 / 原廠世代圖鑑";
     }
   };
   imgEl.onerror = () => {
     imgEl.onerror = null;
     imgEl.src = "assets/cars/placeholder.svg";
-    creditEl.textContent = `待補實車去背照 (${gen.gen_id}.jpg)`;
+    creditEl.textContent = `待補世代圖片 (${gen.gen_id}.jpg)`;
   };
   imgEl.src = localUrl;
 }
 
-function renderChart() {
+function renderEvolutionTimeline() {
   const car = getCurrentCar();
-  const gen = getSelectedGen();
-  const ratio = getVariantRatio();
-  const scaledTimeline = car.timeline.map((pt) => {
-    if (pt.gen_id !== gen.gen_id || ratio === 1.0) return pt;
-    return {
-      ...pt,
-      msrp: +(pt.msrp * ratio).toFixed(1),
-      dealer: +(pt.dealer * ratio).toFixed(1),
-      private: +(pt.private * ratio).toFixed(1),
-      book: +(pt.book * ratio).toFixed(1),
-    };
-  });
-  state.chart.setData(scaledTimeline, state.chartMode, state.selectedYear);
+  const currentGen = getSelectedGen();
+  const container = document.getElementById("genEvolutionTimeline");
+
+  container.innerHTML = car.generations
+    .map((g, idx) => {
+      const yr = `${g.years[0]}–${g.years[g.years.length - 1]}`;
+      const isActive = g.gen_id === currentGen.gen_id;
+      const riskMeta = getRiskMeta(g.depreciation_alert?.level);
+      const changeBadge = g.is_major_change
+        ? `<span class="tag-major">★ ${g.major_change_year} 大改款</span>`
+        : `<span class="tag-blue">● ${g.major_change_year} 小改款</span>`;
+
+      const msrps = (g.trims || []).map((t) => Number(t.msrp_wan)).filter((n) => Number.isFinite(n) && n > 0);
+      const msrpLabel = msrps.length
+        ? msrps.length === 1 || Math.min(...msrps) === Math.max(...msrps)
+          ? `當年新車 ${msrps[0].toFixed(1)} 萬`
+          : `當年新車 ${Math.min(...msrps).toFixed(1)}–${Math.max(...msrps).toFixed(1)} 萬`
+        : "";
+
+      return `
+        <div class="evo-card ${isActive ? "active" : ""}" onclick="jumpToGen('${escHtml(g.gen_id)}')">
+          <div class="evo-card-top">
+            <div class="evo-title-group">
+              <span class="evo-gen-index">第 ${idx + 1} 代</span>
+              <span class="evo-gen-name">${escHtml(g.gen_name)}</span>
+              ${changeBadge}
+              <span class="${riskMeta.badgeClass}">${riskMeta.shortText}</span>
+            </div>
+            <span class="evo-year-span">${yr}${msrpLabel ? ` ・ ${msrpLabel}` : ""}</span>
+          </div>
+          <div class="evo-meta-row">
+            <span class="evo-meta-chip"><strong>產地來源：</strong>${escHtml(g.origin)}</span>
+            <span class="evo-meta-chip"><strong>底盤平台：</strong>${escHtml(g.platform)}</span>
+            <span class="evo-meta-chip"><strong>收錄通病：</strong>${(g.common_issues || []).length} 項</span>
+          </div>
+          <div class="evo-note">${escHtml(g.major_change_note)}</div>
+          <div class="evo-trims-row">
+            ${(g.trims || [])
+              .map(
+                (t) =>
+                  `<span class="evo-trim-chip">${escHtml(t.trim_name)}（${escHtml(t.engine_code)} · ${escHtml(t.transmission)}）</span>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
 }
 
-function renderQuickSpecs() {
+function renderSpecsPage() {
+  const car = getCurrentCar();
   const gen = getSelectedGen();
-  const trim = gen.trims[state.selectedTrimIdx] || gen.trims[0];
-  const items = [
-    ["引擎型式", trim.engine_code],
-    ["排氣量 / 馬力", `${trim.displacement_cc} cc ・ ${trim.horsepower}`],
+  const trim = getSelectedTrim();
+  const powerType = getTrimPowertrainType(car, trim);
+  const powerLabel = powerType === "ev" ? "純電動力 (BEV)" : powerType === "hybrid" ? "油電混合 / 輕油電" : "純內燃機燃油";
+
+  document.getElementById("specsTrimPills").innerHTML = gen.trims
+    .map(
+      (t, i) =>
+        `<button type="button" class="mode-pill ${i === state.selectedTrimIdx ? "active" : ""}" onclick="switchTrim(${i})">${escHtml(t.trim_name)}</button>`
+    )
+    .join("");
+
+  const quickItems = [
+    ["引擎代號 / 形式", trim.engine_code],
+    ["排氣量 / 最大馬力", `${Number(trim.displacement_cc) === 0 ? "純電 (0 cc)" : trim.displacement_cc + " cc"} ・ ${trim.horsepower}`],
+    ["最大扭力", trim.torque],
     ["變速箱架構", trim.transmission],
-    ["底盤懸吊", trim.suspension],
-    ["平均油耗", trim.fuel_economy],
-    ["安全配備", trim.safety],
+    ["底盤平台來源", gen.platform],
+    ["生產產地與導入來源", gen.origin],
   ];
 
-  document.getElementById("quickSpecsGrid").innerHTML = items
+  document.getElementById("quickSpecsGrid").innerHTML = quickItems
     .map(
       ([k, v]) => `
       <div class="qspec-item">
-        <div class="qspec-k">${k}</div>
-        <div class="qspec-v">${v}</div>
+        <div class="qspec-k">${escHtml(k)}</div>
+        <div class="qspec-v">${escHtml(v)}</div>
       </div>
     `
     )
     .join("");
+
+  const fullRows = [
+    ["動力編成版本", trim.trim_name],
+    ["動力能源型態", powerLabel],
+    ["引擎代號 / 結構", trim.engine_code],
+    ["排氣量", Number(trim.displacement_cc) === 0 ? "0 cc（純電驅動）" : `${Number(trim.displacement_cc).toLocaleString()} cc`],
+    ["最大馬力", trim.horsepower],
+    ["最大扭力", trim.torque],
+    ["變速箱系統", trim.transmission],
+    ["驅動方式", trim.drivetrain],
+    ["前後懸吊架構", trim.suspension],
+    ["底盤平台來源", gen.platform],
+    ["生產產地 / 導入來源", gen.origin],
+    ["台灣法定牌燃稅", `${Number(trim.annual_tax_ntd || 0).toLocaleString()} 元 / 年`],
+  ];
+
+  document.getElementById("specsFullGrid").innerHTML = fullRows
+    .map(
+      ([k, v]) => `
+      <div class="spec-cell">
+        <div class="spec-cell-k">${escHtml(k)}</div>
+        <div class="spec-cell-v">${escHtml(v)}</div>
+      </div>
+    `
+    )
+    .join("");
+
+  const tableRows = car.generations
+    .map((g, idx) => {
+      const yr = `${g.years[0]}–${g.years[g.years.length - 1]}`;
+      const isSelGen = g.gen_id === gen.gen_id;
+      return (g.trims || [])
+        .map((t, tIdx) => {
+          const activeRow = isSelGen && tIdx === state.selectedTrimIdx ? "row-selected" : "";
+          return `
+            <tr class="${activeRow} trim-row-clickable" onclick="jumpToGenAndTrim('${escHtml(g.gen_id)}', ${tIdx})">
+              <td><strong>第 ${idx + 1} 代</strong> ${escHtml(g.gen_name)}<br><small style="color:var(--text-muted);">${yr}</small></td>
+              <td>${escHtml(g.origin)}</td>
+              <td>${escHtml(g.platform)}</td>
+              <td><strong>${escHtml(t.trim_name)}</strong></td>
+              <td>${escHtml(t.engine_code)}</td>
+              <td>${escHtml(t.transmission)}</td>
+              <td>${escHtml(t.horsepower)}<br><small style="color:var(--text-muted);">${escHtml(t.torque)}</small></td>
+            </tr>
+          `;
+        })
+        .join("");
+    })
+    .join("");
+
+  document.getElementById("powertrainHistoryWrap").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>世代 / 年份</th>
+          <th>產地來源</th>
+          <th>底盤平台</th>
+          <th>動力版本</th>
+          <th>引擎代號 / 形式</th>
+          <th>變速箱</th>
+          <th>馬力 / 扭力</th>
+        </tr>
+      </thead>
+      <tbody>${tableRows}</tbody>
+    </table>
+  `;
 }
 
-function parseFuelKmL(str) {
-  const m = String(str || "").match(/([\d.]+)/);
-  return m ? parseFloat(m[1]) : 14.0;
-}
-
-function renderCostAndMaintenance() {
+function renderNewCarPage() {
   const car = getCurrentCar();
   const pt = getSelectedPoint();
   const gen = getSelectedGen();
   const trim = getSelectedTrim();
-  const ratio = getVariantRatio();
+  const effMsrp = getEffectiveMsrpWan(pt, gen, trim);
+  const yrSpan = gen.years.length ? `${gen.years[0]}–${gen.years[gen.years.length - 1]}` : `${pt.year}`;
 
-  const annualKm = parseInt(document.getElementById("selectAnnualKm").value, 10) || 12000;
-  const insPlan = document.getElementById("selectInsurancePlan").value || "bing";
-  const mileageWan = parseFloat(document.getElementById("inputMileage").value) || 8.0;
+  const msrps = (gen.trims || []).map((t) => Number(t.msrp_wan)).filter((n) => Number.isFinite(n) && n > 0);
+  const msrpRangeText =
+    msrps.length > 1 && Math.min(...msrps) !== Math.max(...msrps)
+      ? `同世代新車價帶 ${Math.min(...msrps).toFixed(1)} ~ ${Math.max(...msrps).toFixed(1)} 萬`
+      : `此世代共 ${(gen.trims || []).length} 種動力編成`;
 
-  // 1. 年度稅金 + 油錢 + 保養 + 保險
-  const tax = trim.annual_tax_ntd;
-  const kmPerL = parseFuelKmL(trim.fuel_economy);
-  const fuelPrice = 30.5; // 95無鉛參考價
-  const annualFuel = Math.round((annualKm / kmPerL) * fuelPrice);
-
-  const isLuxury = ["Lexus", "Mercedes-Benz", "BMW"].includes(car.brand);
-  const isEuro = ["Volkswagen"].includes(car.brand);
-  const isImportJp = ["Mazda", "Subaru", "Suzuki"].includes(car.brand);
-  const baseMaint = car.brand === "Lexus" ? 13000 : isLuxury ? 26000 : isEuro ? 15000 : isImportJp ? 11000 : 8500;
-
-  // 保險估算
-  const mandatoryIns = 1400;
-  const thirdPartyIns = isLuxury ? 9500 : 7500;
-  let bodyIns = 0;
-  let bodyInsLabel = "未投保車體險";
-  if (insPlan === "bing") {
-    bodyIns = Math.max(4500, Math.round(pt.dealer * ratio * 10000 * (isLuxury ? 0.028 : 0.022)));
-    bodyInsLabel = "丙式車碰車險（依殘值估算）";
-  } else if (insPlan === "yi") {
-    bodyIns = Math.max(12000, Math.round(pt.dealer * ratio * 10000 * (isLuxury ? 0.052 : 0.042)));
-    bodyInsLabel = "乙式全險（依殘值估算）";
-  }
-  const totalIns = mandatoryIns + thirdPartyIns + bodyIns;
-  const totalAnnual = tax + annualFuel + baseMaint + totalIns;
-  const monthlyAvg = Math.round(totalAnnual / 12);
-
-  // 2. 依車齡與里程估算「買後需維修與整備品項」
-  const age = pt.age_years;
-  const maintItems = [];
-
-  if (age >= 3 || mileageWan >= 5) {
-    maintItems.push({
-      name: "全車油水大保養 (機油/變速箱油/煞車油/水箱精)",
-      cost: isLuxury ? "12,000 ~ 20,000 元" : "6,000 ~ 11,000 元",
-      min: isLuxury ? 12000 : 6000,
-      max: isLuxury ? 20000 : 11000,
-      note: "買中古車建議交車即更換重置保養週期",
-    });
-  }
-  if (age >= 4 || mileageWan >= 6) {
-    maintItems.push({
-      name: "輪胎四條 + 電瓶檢測更換",
-      cost: isLuxury ? "20,000 ~ 32,000 元" : "12,000 ~ 18,000 元",
-      min: isLuxury ? 20000 : 12000,
-      max: isLuxury ? 32000 : 18000,
-      note: "依胎紋年份判斷（超過4年建議更換）",
-    });
-  }
-  if (age >= 7 || mileageWan >= 10) {
-    maintItems.push({
-      name: "避震器 / 引擎腳 / 三角架鐵套等底盤橡膠件",
-      cost: isLuxury ? "25,000 ~ 45,000 元" : "12,000 ~ 24,000 元",
-      min: isLuxury ? 25000 : 12000,
-      max: isLuxury ? 45000 : 24000,
-      note: `車齡 ${age} 年橡膠件多已硬化，影響舒適與異音`,
-    });
-  }
-  if (age >= 10 || mileageWan >= 14) {
-    maintItems.push({
-      name: "冷氣壓縮機 / 發電機 / 水箱冷卻水管路預防整理",
-      cost: isLuxury ? "25,000 ~ 45,000 元" : "10,000 ~ 22,000 元",
-      min: isLuxury ? 25000 : 10000,
-      max: isLuxury ? 45000 : 22000,
-      note: "高齡老車顧路主因，建議預先檢查",
-    });
-  }
-  if (trim.engine_code.includes("Hybrid") || trim.engine_code.includes("e:HEV")) {
-    if (age >= 8 || mileageWan >= 15) {
-      maintItems.push({
-        name: "油電大電池健康度檢查 / 預留更換風險",
-        cost: "45,000 ~ 65,000 元",
-        min: 45000,
-        max: 65000,
-        note: "高里程油電車過保後需留意電池壽命",
-      });
-    }
-  }
-
-  // 加上該世代專屬通病提醒
-  const issueSummaries = gen.common_issues.map(
-    (iss) => `
-    <div class="cost-row">
-      <span class="cost-row-name"><strong>[世代通病]</strong> ${iss.part}</span>
-      <span class="cost-row-val" style="color:var(--red);">${iss.repair_cost_ntd}</span>
-    </div>`
-  );
-
-  const minSum = maintItems.reduce((acc, it) => acc + it.min, 0);
-  const maxSum = maintItems.reduce((acc, it) => acc + it.max, 0);
-  const riskExtra = pt.alert_level === "high" ? 30000 : pt.alert_level === "medium" ? 15000 : 0;
-
-  document.getElementById("costEstimationGrid").innerHTML = `
-    <div class="cost-panel">
-      <div class="cost-panel-title">
-        <span>年度養車成本與保險估算</span>
-        <span class="tag-blue">${pt.year} 年式 ・ 年跑 ${(annualKm / 10000).toFixed(1)} 萬 km</span>
-      </div>
-      <div class="cost-list">
-        <div class="cost-row">
-          <span class="cost-row-name">年度稅金（牌照稅 + 燃料費）</span>
-          <span class="cost-row-val">${tax.toLocaleString()} 元</span>
-        </div>
-        <div class="cost-row">
-          <span class="cost-row-name">預估油錢（平均油耗 ${kmPerL} km/L）</span>
-          <span class="cost-row-val">${annualFuel.toLocaleString()} 元</span>
-        </div>
-        <div class="cost-row">
-          <span class="cost-row-name">基礎保養與耗材攤提（機油/濾芯/基本耗材）</span>
-          <span class="cost-row-val">${baseMaint.toLocaleString()} 元</span>
-        </div>
-        <div class="cost-row">
-          <span class="cost-row-name">強制險 + 第三人責任超額險</span>
-          <span class="cost-row-val">${(mandatoryIns + thirdPartyIns).toLocaleString()} 元</span>
-        </div>
-        <div class="cost-row">
-          <span class="cost-row-name">${bodyInsLabel}</span>
-          <span class="cost-row-val">${bodyIns.toLocaleString()} 元</span>
-        </div>
-      </div>
-      <div class="cost-total-box">
-        <div>
-          <div style="font-size:0.78rem;color:var(--text-sub);font-weight:700;">預估每年養車總開銷</div>
-          <div style="font-size:0.74rem;color:var(--text-muted);">平均每月約 ${monthlyAvg.toLocaleString()} 元</div>
-        </div>
-        <div style="font-size:1.3rem;font-weight:800;color:var(--blue-dark);">${totalAnnual.toLocaleString()} 元/年</div>
-      </div>
+  document.getElementById("newCarHighlightGrid").innerHTML = `
+    <div class="newcar-stat-card primary">
+      <div class="newcar-stat-k">當初新車官方定價 (MSRP)</div>
+      <div class="newcar-stat-v" style="color:var(--blue-dark);">${effMsrp.toFixed(1)} 萬元</div>
+      <div class="newcar-stat-sub">${pt.year} 年式・${escHtml(trim.trim_name)}（${msrpRangeText}）</div>
     </div>
+    <div class="newcar-stat-card">
+      <div class="newcar-stat-k">販售世代與出廠區間</div>
+      <div class="newcar-stat-v">${yrSpan}</div>
+      <div class="newcar-stat-sub">${escHtml(gen.gen_name)} ・ ${escHtml(gen.origin)}</div>
+    </div>
+    <div class="newcar-stat-card">
+      <div class="newcar-stat-k">原廠公布平均油耗 / 能耗</div>
+      <div class="newcar-stat-v">${escHtml(trim.fuel_economy)}</div>
+      <div class="newcar-stat-sub">年牌照稅 + 燃料費 ${Number(trim.annual_tax_ntd || 0).toLocaleString()} 元</div>
+    </div>
+    <div class="newcar-stat-card">
+      <div class="newcar-stat-k">車身尺碼與軸距</div>
+      <div class="newcar-stat-v" style="font-size:0.96rem;line-height:1.4;">${escHtml(trim.dimensions)}</div>
+      <div class="newcar-stat-sub">出廠安全：${escHtml(trim.safety)}</div>
+    </div>
+  `;
 
-    <div class="cost-panel">
-      <div class="cost-panel-title">
-        <span>依車齡/里程需維修品項估算</span>
-        <span class="tag-blue">車齡 ${age} 年 ・ ${mileageWan} 萬 km</span>
-      </div>
-      <div class="cost-list">
-        ${maintItems
-          .map(
-            (it) => `
-          <div class="cost-row">
-            <span class="cost-row-name">${it.name}<br><small style="color:var(--text-muted);">${it.note}</small></span>
-            <span class="cost-row-val">${it.cost}</span>
-          </div>`
-          )
+  document.getElementById("newCarTrimsTitle").textContent = `${gen.gen_name} 當年新車編成規格一覽`;
+
+  document.getElementById("newCarTrimsTableWrap").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>編成版本</th>
+          <th>當初新車定價</th>
+          <th>引擎 / 排氣量</th>
+          <th>動力輸出</th>
+          <th>變速箱</th>
+          <th>官方油耗</th>
+          <th>出廠安全配備</th>
+          <th>年度稅金</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${(gen.trims || [])
+          .map((t, idx) => {
+            const active = idx === state.selectedTrimIdx ? "row-selected" : "";
+            const msrpTxt = Number.isFinite(Number(t.msrp_wan)) ? `${Number(t.msrp_wan).toFixed(1)} 萬` : "依年式規格";
+            const ccTxt = Number(t.displacement_cc) === 0 ? "純電" : `${t.displacement_cc} cc`;
+            return `
+              <tr class="${active} trim-row-clickable" onclick="switchTrim(${idx})">
+                <td><strong>${escHtml(t.trim_name)}</strong></td>
+                <td style="color:var(--blue-dark);font-weight:700;">${msrpTxt}</td>
+                <td>${escHtml(t.engine_code)}<br><small style="color:var(--text-muted);">${ccTxt}</small></td>
+                <td>${escHtml(t.horsepower)}<br><small style="color:var(--text-muted);">${escHtml(t.torque)}</small></td>
+                <td>${escHtml(t.transmission)}</td>
+                <td>${escHtml(t.fuel_economy)}</td>
+                <td style="white-space:normal;min-width:150px;">${escHtml(t.safety)}</td>
+                <td>${Number(t.annual_tax_ntd || 0).toLocaleString()} 元</td>
+              </tr>
+            `;
+          })
           .join("")}
-        ${issueSummaries.join("")}
-      </div>
-      <div class="cost-total-box">
-        <div>
-          <div style="font-size:0.78rem;color:var(--text-sub);font-weight:700;">建議額外預留「買後整備維修金」</div>
-          <div style="font-size:0.74rem;color:var(--text-muted);">實際費用視前車主已更換項目而定</div>
+      </tbody>
+    </table>
+  `;
+
+  const genMap = new Map(car.generations.map((g) => [g.gen_id, g]));
+  document.getElementById("newCarTimelineWrap").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>出廠年份</th>
+          <th>所屬世代</th>
+          <th>改款節點</th>
+          <th>當初新車基準價</th>
+          <th>底盤平台</th>
+          <th>產地來源</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${car.timeline
+          .map((row) => {
+            const rowGen = genMap.get(row.gen_id) || {};
+            const isSel = row.year === state.selectedYear;
+            const nodeLabel = row.is_major_change
+              ? '<span class="tag-major">★ 大改款首年</span>'
+              : row.year === rowGen.major_change_year
+              ? '<span class="tag-blue">● 小改款年式</span>'
+              : "年式沿用";
+            return `
+              <tr class="${isSel ? "row-selected" : ""} trim-row-clickable" onclick="jumpToYear(${row.year})">
+                <td><strong>${row.year}</strong></td>
+                <td>${escHtml(row.gen_name)}</td>
+                <td>${nodeLabel}</td>
+                <td style="color:var(--blue-dark);font-weight:700;">${Number(row.msrp).toFixed(1)} 萬</td>
+                <td>${escHtml(rowGen.platform || "")}</td>
+                <td>${escHtml(rowGen.origin || "")}</td>
+              </tr>
+            `;
+          })
+          .join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderIssuesPage() {
+  const car = getCurrentCar();
+  const pt = getSelectedPoint();
+  const gen = getSelectedGen();
+  const trim = getSelectedTrim();
+  const alert = gen.depreciation_alert || {};
+  const riskMeta = getRiskMeta(alert.level);
+
+  const ytDesc = document.getElementById("detailYoutubeDesc");
+  if (ytDesc) {
+    ytDesc.textContent = `延伸觀看 ${car.brand} ${car.model}（${gen.gen_name}）實車世代拆解與常見通病解析影片`;
+  }
+
+  const banner = document.getElementById("currentIssueBanner");
+  banner.className = `issue-summary-banner ${alert.level || "low"}`;
+  banner.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+      <span class="${riskMeta.badgeClass}">${riskMeta.badgeText}</span>
+      <strong>${escHtml(gen.gen_name)} 常見問題與體質總評：${escHtml(alert.title || "")}</strong>
+    </div>
+    <div style="color:var(--text-sub);">${escHtml(alert.reason || "")}</div>
+  `;
+
+  document.getElementById("currentIssuesStack").innerHTML = (gen.common_issues || [])
+    .map((iss) => renderIssueRowHtml(iss))
+    .join("");
+
+  document.getElementById("allGensIssuesList").innerHTML = car.generations
+    .map((g, idx) => {
+      const yr = `${g.years[0]}–${g.years[g.years.length - 1]}`;
+      const isCur = g.gen_id === gen.gen_id;
+      const gRisk = getRiskMeta(g.depreciation_alert?.level);
+      return `
+        <div class="gen-issue-group ${isCur ? "active" : ""}">
+          <div class="gen-issue-head">
+            <div class="evo-title-group">
+              <span class="evo-gen-index">第 ${idx + 1} 代</span>
+              <strong>${escHtml(g.gen_name)} (${yr})</strong>
+              <span class="${gRisk.badgeClass}">${gRisk.shortText}</span>
+            </div>
+            ${
+              isCur
+                ? `<span class="tag-major">目前檢視世代</span>`
+                : `<button type="button" class="mode-pill" onclick="jumpToGen('${escHtml(g.gen_id)}')">切換至此世代</button>`
+            }
+          </div>
+          <div class="issues-stack">
+            ${(g.common_issues || []).map((iss) => renderIssueRowHtml(iss)).join("")}
+          </div>
         </div>
-        <div style="font-size:1.15rem;font-weight:800;color:var(--orange);">${((minSum + riskExtra) / 10000).toFixed(1)} ~ ${((maxSum + riskExtra) / 10000).toFixed(1)} 萬</div>
+      `;
+    })
+    .join("");
+
+  renderAgeChecklist(car, pt, gen, trim);
+
+  document.getElementById("sourcesGrid").innerHTML = ARCHIVE_SOURCES.map(
+    (s) => `
+      <div class="gen-card" style="cursor:default;">
+        <strong style="color:var(--blue-dark);">${escHtml(s.name)}</strong>
+        <div style="font-size:0.78rem;color:var(--green);margin:3px 0 6px;">${escHtml(s.type)} ・ ${escHtml(s.credibility)}</div>
+        <div style="font-size:0.82rem;color:var(--text-sub);">${escHtml(s.description)}</div>
+      </div>
+    `
+  ).join("");
+}
+
+function renderIssueRowHtml(iss) {
+  const cls = iss.severity === "高風險" ? "high" : iss.severity === "中風險" ? "med" : "low";
+  return `
+    <div class="issue-row ${cls}">
+      <div class="issue-row-top">
+        <span>${escHtml(iss.part)}</span>
+        <span class="tag-blue">${escHtml(iss.severity)} ・ 好發 ${escHtml(iss.mileage_range)}</span>
+      </div>
+      <div class="issue-row-meta">
+        <div><strong>典型症狀：</strong>${escHtml(iss.symptom)}</div>
+        <div><strong>修繕項目與常見處理：</strong><span style="color:var(--orange);font-weight:700;">${escHtml(iss.repair_cost_ntd)}</span></div>
+        <div><strong>看車避坑建議：</strong><span style="color:var(--green);font-weight:700;">${escHtml(iss.advice)}</span></div>
       </div>
     </div>
   `;
 }
 
-function renderDetailBody() {
-  const body = document.getElementById("detailBody");
-  const car = getCurrentCar();
-  const gen = getSelectedGen();
+function renderAgeChecklist(car, pt, gen, trim) {
+  const age = Math.max(1, 2026 - Number(pt.year));
+  const powerType = getTrimPowertrainType(car, trim);
+  const trans = String(trim.transmission || "");
+  document.getElementById("ageChecklistTitle").textContent =
+    `依車齡 (${pt.year} 年式・約 ${age} 年車) 與動力結構：二手看車必檢項目`;
 
-  const ytDesc = document.getElementById("detailYoutubeDesc");
-  if (ytDesc && car && gen) {
-    ytDesc.textContent = `延伸觀看 ${car.brand} ${car.model}（${gen.gen_name}）實車拆解、中古折舊與養車實測影片`;
+  const checks = [];
+  checks.push({
+    tag: "交車基礎檢查",
+    title: "全車油水、濾芯與保養週期核對",
+    desc: "確認原廠／保養廠工單紀錄，重點檢查機油乳化狀況、變速箱油更換週期、煞車油含水量與冷卻副水箱液位。",
+  });
+
+  if (age >= 4) {
+    checks.push({
+      tag: `車齡 ${age} 年以上`,
+      title: "輪胎年份、煞車來令與電瓶健康度",
+      desc: "核對四輪製造週期 (DOT) 是否超過 4 年硬化龜裂，確認煞車碟盤吃溝深度與發電機/電瓶冷啟動電壓。",
+    });
   }
 
-  if (state.activeDetailTab === "specs") {
-    const trimBtns = gen.trims
-      .map(
-        (t, i) =>
-          `<button class="mode-pill ${i === state.selectedTrimIdx ? "active" : ""}" onclick="switchTrim(${i})">${t.trim_name}</button>`
-      )
-      .join("");
-    const trim = gen.trims[state.selectedTrimIdx] || gen.trims[0];
-    const rows = [
-      ["動力編成", trim.trim_name],
-      ["引擎代號/形式", trim.engine_code],
-      ["排氣量", `${trim.displacement_cc} cc`],
-      ["最大馬力", trim.horsepower],
-      ["最大扭力", trim.torque],
-      ["變速箱", trim.transmission],
-      ["驅動方式", trim.drivetrain],
-      ["前後懸吊", trim.suspension],
-      ["平均油耗", trim.fuel_economy],
-      ["車身尺碼 / 軸距", trim.dimensions],
-      ["安全配備", trim.safety],
-      ["產地 / 底盤平台", `${gen.origin} / ${gen.platform}`],
-    ];
-    body.innerHTML = `
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">${trimBtns}</div>
-      <div class="specs-full-grid">
-        ${rows
-          .map(
-            ([k, v]) => `
-          <div class="spec-cell">
-            <div class="spec-cell-k">${k}</div>
-            <div class="spec-cell-v">${v}</div>
-          </div>`
-          )
-          .join("")}
-      </div>
-    `;
-  } else if (state.activeDetailTab === "issues") {
-    const alert = gen.depreciation_alert;
-    body.innerHTML = `
-      <div style="margin-bottom:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--border-blue);background:var(--bg-soft);">
-        <strong>${gen.gen_name} 殘值與通病總評：</strong>${alert.title} — ${alert.reason}
-      </div>
-      <div class="issues-stack">
-        ${gen.common_issues
-          .map((iss) => {
-            const cls = iss.severity === "高風險" ? "high" : iss.severity === "中風險" ? "med" : "low";
-            return `
-            <div class="issue-row ${cls}">
-              <div class="issue-row-top">
-                <span>${iss.part}</span>
-                <span class="tag-blue">${iss.severity} ・ 好發 ${iss.mileage_range}</span>
-              </div>
-              <div class="issue-row-meta">
-                <div><strong>症狀：</strong>${iss.symptom}</div>
-                <div><strong>預估維修費：</strong><span style="color:var(--orange);font-weight:700;">${iss.repair_cost_ntd}</span></div>
-                <div><strong>避坑建議：</strong><span style="color:var(--green);font-weight:700;">${iss.advice}</span></div>
-              </div>
-            </div>`;
-          })
-          .join("")}
-      </div>
-    `;
-  } else if (state.activeDetailTab === "gens") {
-    body.innerHTML = `
-      <div class="gen-list">
-        ${car.generations
-          .map((g) => {
-            const yr = `${g.years[0]}–${g.years[g.years.length - 1]}`;
-            const active = g.gen_id === gen.gen_id ? "active" : "";
-            return `
-            <div class="gen-card ${active}" onclick="jumpToGen('${g.gen_id}')">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-                <strong>${g.gen_name}</strong>
-                <span class="tag-major">${g.is_major_change ? "大改款" : "小改款"} ${g.major_change_year}</span>
-              </div>
-              <div style="font-size:0.8rem;color:var(--blue-dark);margin-bottom:6px;">年份：${yr} ・ 平均車商殘值 ${g.avg_residual_dealer_pct}%</div>
-              <div style="font-size:0.82rem;color:var(--text-sub);">${g.major_change_note}</div>
-            </div>`;
-          })
-          .join("")}
-      </div>
-    `;
-  } else if (state.activeDetailTab === "history") {
-    body.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>年份</th>
-              <th>世代</th>
-              <th>新車價</th>
-              <th>認證車商價</th>
-              <th>民間自售價</th>
-              <th>權威天書價</th>
-              <th>殘值率(商/私)</th>
-              <th>年均折舊</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${car.timeline
-              .map(
-                (pt) => `
-              <tr class="${pt.year === state.selectedYear ? "row-selected" : ""}">
-                <td><strong>${pt.year}</strong> ${pt.is_major_change ? '<span class="tag-major">大改款</span>' : ""}</td>
-                <td>${pt.gen_name}</td>
-                <td>${pt.msrp.toFixed(1)} 萬</td>
-                <td style="color:var(--blue-dark);font-weight:700;">${pt.dealer.toFixed(1)} 萬</td>
-                <td style="color:var(--green);font-weight:700;">${pt.private.toFixed(1)} 萬</td>
-                <td style="color:var(--orange);">${pt.book.toFixed(1)} 萬</td>
-                <td>${pt.residual_dealer_pct}% / ${pt.residual_private_pct}%</td>
-                <td>${pt.avg_annual_depreciation_wan} 萬/年</td>
-              </tr>`
-              )
-              .join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-  } else if (state.activeDetailTab === "sources") {
-    body.innerHTML = `
-      <div class="gen-list">
-        ${state.db.data_sources
-          .map(
-            (s) => `
-          <div class="gen-card">
-            <strong style="color:var(--blue-dark);">${s.name}</strong>
-            <div style="font-size:0.78rem;color:var(--green);margin:3px 0 6px;">${s.type} ・ ${s.credibility}</div>
-            <div style="font-size:0.82rem;color:var(--text-sub);">${s.description}</div>
-          </div>`
-          )
-          .join("")}
-      </div>
-    `;
+  if (age >= 7) {
+    checks.push({
+      tag: `車齡 ${age} 年以上`,
+      title: "底盤橡膠鐵套、避震器與引擎腳",
+      desc: "頂高檢查三角架鐵套裂紋、避震器桶身滲油、李仔串異音與怠速引擎腳震動，這類橡膠老化極影響行路質感。",
+    });
   }
+
+  if (age >= 10) {
+    checks.push({
+      tag: `車齡 ${age} 年以上高齡車`,
+      title: "冷卻水管路、節溫器座與環保線組",
+      desc: "塑膠水管接頭、副水箱與水箱散熱鰭片隨年份脆化，冷車試駕後觀察是否有滲水跡象與冷氣壓縮機異音。",
+    });
+  }
+
+  if (/雙離合|DCT|DSG|PDK|PowerShift/i.test(trans)) {
+    checks.push({
+      tag: "雙離合變速箱重點",
+      title: "冷車換檔頓挫、離合器磨耗與閥體診斷",
+      desc: "低速蠕行與 1-2-3 檔切換測試有無抖動、打滑或跳檔延遲，並以診斷電腦讀取離合器行程與閥體蓄壓數據。",
+    });
+  } else if (/CVT/i.test(trans)) {
+    checks.push({
+      tag: "CVT 無段變速重點",
+      title: "加速異音、電磁閥鎖定與油溫散熱",
+      desc: "大腳加速時聽有無鋼帶高頻嘯叫聲、起步有無頓挫，並確認前車主是否有依里程落實 CVT 專用油更換。",
+    });
+  }
+
+  if (/渦輪|Turbo|TSI|EcoBoost|T-GDi/i.test(`${trim.engine_code} ${trim.trim_name}`)) {
+    checks.push({
+      tag: "渦輪增壓引擎重點",
+      title: "渦輪管路滲油、高壓油泵與進氣積碳",
+      desc: "檢查渦輪進氣管與中冷器接頭油氣、冷啟動轉速穩定度，直噴車款另留意高壓油泵與進氣門積碳清積狀況。",
+    });
+  }
+
+  if (powerType === "hybrid") {
+    checks.push({
+      tag: "油電混合動力重點",
+      title: "高壓大電池健康度 (SOH) 與冷卻風扇",
+      desc: "讀取各電池模組壓差與壽命狀態，檢查後座/行李廂大電池進氣濾網是否積塵阻塞，確認煞車蓄壓泵有無異常頻繁作響。",
+    });
+  } else if (powerType === "ev") {
+    checks.push({
+      tag: "純電動車 EV 重點",
+      title: "動力電池 SOH 衰減、電池護板與熱泵閥體",
+      desc: "確認原廠電池保固里程與剩餘健康度 (SOH)、底盤電池下護板有無托底撞擊傷痕，並測試快慢充孔鎖定與熱管理運作。",
+    });
+  }
+
+  document.getElementById("ageInspectionGrid").innerHTML = checks
+    .map(
+      (c) => `
+      <div class="checklist-card">
+        <span class="checklist-card-tag">${escHtml(c.tag)}</span>
+        <div class="checklist-card-title">${escHtml(c.title)}</div>
+        <div class="checklist-card-desc">${escHtml(c.desc)}</div>
+      </div>
+    `
+    )
+    .join("");
 }
 
 function switchTrim(idx) {
@@ -997,48 +1077,144 @@ function jumpToGen(genId) {
   }
 }
 
-function renderRankingTable() {
-  const ranked = state.db.cars
+function jumpToGenAndTrim(genId, trimIdx) {
+  const car = getCurrentCar();
+  const gen = car.generations.find((g) => g.gen_id === genId);
+  if (gen && gen.years.length) {
+    state.selectedYear = gen.years[0];
+    document.getElementById("selectYear").value = String(state.selectedYear);
+    state.selectedTrimIdx = trimIdx;
+    populateTrimSelect();
+    renderAllCarViews();
+  }
+}
+
+function jumpToYear(year) {
+  state.selectedYear = Number(year);
+  document.getElementById("selectYear").value = String(state.selectedYear);
+  state.selectedTrimIdx = 0;
+  populateTrimSelect();
+  renderAllCarViews();
+}
+
+function classifyOriginGroup(originStr) {
+  const s = String(originStr || "");
+  if (/台灣國產/.test(s)) return "tw";
+  if (/日本/.test(s)) return "jp";
+  if (/德國|英國|捷克|法國|義大利|瑞典|匈牙利|歐洲|荷蘭|比利時|葡萄牙|西班牙|斯洛伐克|波蘭/.test(s)) {
+    return "eu";
+  }
+  return "other";
+}
+
+function shortenOrigin(originStr) {
+  const s = String(originStr || "");
+  if (/台灣國產/.test(s)) return "台灣國產";
+  if (/日本/.test(s)) return "日本進口";
+  if (/德國/.test(s)) return "德國進口";
+  if (/捷克/.test(s)) return "捷克進口";
+  if (/英國/.test(s)) return "英國進口";
+  if (/法國/.test(s)) return "法國進口";
+  if (/瑞典/.test(s)) return "瑞典進口";
+  if (/韓國/.test(s)) return "韓國進口";
+  if (/美國/.test(s)) return "美國進口";
+  if (/泰國/.test(s)) return "泰國進口";
+  return s.split("（")[0].slice(0, 10) || "原廠規格";
+}
+
+function renderCatalogOverviewTable() {
+  if (!state.db) return;
+  const q = (document.getElementById("overviewSearchInput")?.value || "").trim().toLowerCase();
+  const riskFilter = document.getElementById("overviewRiskFilter")?.value || "all";
+
+  const rows = state.db.cars
     .map((c) => {
       const latestGen = c.generations[c.generations.length - 1];
-      const hasHigh = c.generations.some((g) => g.depreciation_alert.level === "high");
+      const latestTrim = (latestGen.trims || [])[0] || {};
+      const hasHigh = c.generations.some((g) => g.depreciation_alert?.level === "high");
+      const hasMed = c.generations.some((g) => g.depreciation_alert?.level === "medium");
+      const maxRisk = hasHigh ? "high" : hasMed ? "medium" : "low";
+      const totalIssues = c.generations.reduce((acc, g) => acc + (g.common_issues || []).length, 0);
+
+      const allMsrps = c.generations
+        .flatMap((g) => (g.trims || []).map((t) => Number(t.msrp_wan)))
+        .filter((n) => Number.isFinite(n) && n > 0);
+      const msrpRange = allMsrps.length
+        ? Math.min(...allMsrps) === Math.max(...allMsrps)
+          ? `${Math.min(...allMsrps).toFixed(1)} 萬`
+          : `${Math.min(...allMsrps).toFixed(1)} ~ ${Math.max(...allMsrps).toFixed(1)} 萬`
+        : "依年式規格";
+
+      const origins = [...new Set(c.generations.map((g) => shortenOrigin(g.origin)))].join(" / ");
+      const searchText = [
+        c.brand,
+        BRAND_ZH_MAP[c.brand] || "",
+        c.model,
+        c.model_zh,
+        c.category,
+        ...c.generations.map((g) => `${g.gen_name} ${g.origin} ${g.platform}`),
+        ...c.generations.flatMap((g) => (g.trims || []).map((t) => `${t.engine_code} ${t.transmission}`)),
+      ]
+        .join(" ")
+        .toLowerCase();
+
       return {
         id: c.id,
         brand: c.brand,
         model: c.model,
         category: c.category,
+        genCount: c.generations.length,
         latestGenName: latestGen.gen_name,
-        avgRes: latestGen.avg_residual_dealer_pct,
-        hasHigh,
+        latestYears: latestGen.years.length ? `${latestGen.years[0]}–${latestGen.years[latestGen.years.length - 1]}` : "",
+        origins,
+        powerSummary: `${latestTrim.engine_code || ""} · ${latestTrim.transmission || ""}`,
+        msrpRange,
+        maxRisk,
+        totalIssues,
+        searchText,
       };
     })
-    .sort((a, b) => b.avgRes - a.avgRes);
+    .filter((r) => {
+      if (q && !r.searchText.includes(q)) return false;
+      if (riskFilter === "low" && r.maxRisk !== "low") return false;
+      if (riskFilter === "medium" && r.maxRisk !== "medium") return false;
+      if (riskFilter === "high" && r.maxRisk !== "high") return false;
+      return true;
+    })
+    .sort((a, b) => a.brand.localeCompare(b.brand, "en", { sensitivity: "base" }) || a.model.localeCompare(b.model, "en"));
 
-  document.getElementById("rankingTableBody").innerHTML = ranked
-    .map(
-      (r, i) => `
-      <tr>
-        <td><strong>#${i + 1}</strong></td>
-        <td><strong>${r.brand} ${r.model}</strong></td>
-        <td>${r.category}</td>
-        <td>${r.latestGenName}</td>
-        <td style="color:var(--blue-dark);font-weight:800;">${r.avgRes}%</td>
-        <td>${r.hasHigh ? '<span class="tag-risk-high">含高風險世代</span>' : '<span class="tag-risk-low">保值穩健</span>'}</td>
-        <td><button class="mode-pill" onclick="pickFromRanking('${r.brand}','${r.id}')">查看分析</button></td>
-      </tr>
-    `
-    )
-    .join("");
+  document.getElementById("catalogTableBody").innerHTML = rows.length
+    ? rows
+        .map((r) => {
+          const riskBadge =
+            r.maxRisk === "high"
+              ? `<span class="tag-risk-high">含高風險通病 (${r.totalIssues}項)</span>`
+              : r.maxRisk === "medium"
+              ? `<span class="tag-risk-med">需留意通病 (${r.totalIssues}項)</span>`
+              : `<span class="tag-risk-low">低風險穩健 (${r.totalIssues}項)</span>`;
+          return `
+            <tr>
+              <td><strong>${escHtml(r.brand)} ${escHtml(r.model)}</strong></td>
+              <td>${escHtml(r.category)}</td>
+              <td><strong>${r.genCount} 個世代</strong><br><small style="color:var(--text-muted);">最新：${escHtml(r.latestGenName)} (${r.latestYears})</small></td>
+              <td>${escHtml(r.origins)}<br><small style="color:var(--text-muted);">${escHtml(r.powerSummary)}</small></td>
+              <td style="color:var(--blue-dark);font-weight:700;">${escHtml(r.msrpRange)}</td>
+              <td>${riskBadge}</td>
+              <td><button type="button" class="mode-pill" onclick="pickFromOverview('${escHtml(r.brand)}','${escHtml(r.id)}')">查看圖鑑</button></td>
+            </tr>
+          `;
+        })
+        .join("")
+    : `<tr><td colspan="7" style="text-align:center;color:var(--text-sub);padding:20px;">沒有符合條件的車款，請調整關鍵字或風險篩選條件。</td></tr>`;
 }
 
-function pickFromRanking(brand, carId) {
+function pickFromOverview(brand, carId) {
   selectBrand(brand, carId);
-  enterAnalysisScreen("ranking");
+  enterAnalysisScreen("overview");
 }
 
 function parseMaxHp(hpStr) {
   const str = String(hpStr || "");
-  // 優先擷取 ps / hp / 匹 前方的馬力數值，避免抓到轉速 (如 6,000 rpm) 或年份 (如 2022+)
   const hpMatches = [...str.matchAll(/(\d+(?:\.\d+)?)\s*(?:ps|hp|匹)/gi)];
   if (hpMatches.length) {
     return Math.max(...hpMatches.map((m) => parseFloat(m[1])));
@@ -1077,16 +1253,13 @@ function getTrimPowertrainType(car, trim) {
 }
 
 function renderSmartFinder() {
+  if (!state.db) return;
   const goal = document.getElementById("finderGoal").value;
   const body = document.getElementById("finderBody").value;
+  const originFilter = document.getElementById("finderOrigin")?.value || "all";
   const maxCc = parseInt(document.getElementById("finderMaxCc").value, 10) || 9999;
   const transFilter = document.getElementById("finderTransmission")?.value || "all";
   const powerFilter = document.getElementById("finderPowertrain")?.value || "all";
-
-  const minBudget = parseFloat(document.getElementById("finderBudgetMin").value);
-  const maxBudget = parseFloat(document.getElementById("finderBudgetMax").value);
-  const bMin = Number.isFinite(minBudget) ? minBudget : 0;
-  const bMax = Number.isFinite(maxBudget) ? maxBudget : Infinity;
 
   const minHp = parseFloat(document.getElementById("finderHpMin").value);
   const maxHp = parseFloat(document.getElementById("finderHpMax").value);
@@ -1098,15 +1271,17 @@ function renderSmartFinder() {
   const yMin = Number.isFinite(minYear) ? minYear : 2000;
   const yMax = Number.isFinite(maxYear) ? maxYear : 2026;
 
+  const riskScore = { low: 0, medium: 1, high: 2 };
   const matches = [];
 
   state.db.cars.forEach((car) => {
     if (!matchBodyCategory(car.category, body)) return;
 
     car.generations.forEach((gen) => {
-      const baseMsrp = gen.trims?.[0]?.msrp_wan || 1;
-      if (goal === "no-high-risk" && gen.depreciation_alert.level === "high") return;
-      if (goal === "safe-value" && (gen.depreciation_alert.level !== "low" || gen.avg_residual_dealer_pct < 42)) return;
+      if (originFilter !== "all" && classifyOriginGroup(gen.origin) !== originFilter) return;
+      const lvl = gen.depreciation_alert?.level || "low";
+      if (goal === "no-high-risk" && lvl === "high") return;
+      if (goal === "low-risk" && lvl !== "low") return;
 
       (gen.trims || []).forEach((trim, trimIdx) => {
         const trimTransType = getTrimTransmissionType(trim);
@@ -1119,7 +1294,7 @@ function renderSmartFinder() {
         const cc = Number.isFinite(parsedCc) ? parsedCc : 1800;
         if (hp < hMin || hp > hMax) return;
         if (trimPowerType !== "ev" && cc > maxCc) return;
-        if (goal === "easy-own" && (cc > 1800 || gen.depreciation_alert.level === "high")) return;
+        if (goal === "easy-own" && (cc > 1800 || lvl === "high")) return;
 
         if (goal === "handling") {
           const isHandling =
@@ -1136,29 +1311,21 @@ function renderSmartFinder() {
           if (!isComfort) return;
         }
 
-        const ratio = trim.msrp_wan ? trim.msrp_wan / baseMsrp : 1.0;
-
-        // 找出該世代+版本中，符合年份與預算範圍的最新年份代表
-        const validPts = (gen.year_points || []).filter((pt) => {
-          const effPrice = +(pt.dealer * ratio).toFixed(1);
-          if (effPrice < bMin || effPrice > bMax) return false;
-          if (pt.year < yMin || pt.year > yMax) return false;
-          return true;
-        });
-
+        const validPts = (gen.year_points || []).filter((pt) => pt.year >= yMin && pt.year <= yMax);
         if (validPts.length) {
           const bestPt = validPts[validPts.length - 1];
+          const msrp = getEffectiveMsrpWan(bestPt, gen, trim);
           matches.push({
             car,
             gen,
             trim,
             trimIdx,
             year: bestPt.year,
-            price: +(bestPt.dealer * ratio).toFixed(1),
-            residual: bestPt.residual_dealer_pct,
+            msrp,
+            riskRank: riskScore[lvl] ?? 1,
+            riskLevel: lvl,
             hp,
             cc,
-            tax: trim.annual_tax_ntd,
           });
         }
       });
@@ -1169,13 +1336,13 @@ function renderSmartFinder() {
   matches.sort((a, b) => {
     switch (sortMode) {
       case "year-desc":
-        return b.year - a.year || b.residual - a.residual;
+        return b.year - a.year || a.riskRank - b.riskRank;
       case "year-asc":
-        return a.year - b.year || b.residual - a.residual;
-      case "price-asc":
-        return a.price - b.price || b.year - a.year;
-      case "price-desc":
-        return b.price - a.price || b.year - a.year;
+        return a.year - b.year || a.riskRank - b.riskRank;
+      case "msrp-asc":
+        return a.msrp - b.msrp || b.year - a.year;
+      case "msrp-desc":
+        return b.msrp - a.msrp || b.year - a.year;
       case "hp-desc":
         return b.hp - a.hp || b.year - a.year;
       case "hp-asc":
@@ -1185,49 +1352,55 @@ function renderSmartFinder() {
       case "cc-desc":
         return b.cc - a.cc || b.year - a.year;
       default:
-        return b.year - a.year || b.residual - a.residual;
+        return b.year - a.year || a.riskRank - b.riskRank;
     }
   });
 
   document.getElementById("finderResultCount").textContent =
-    `共找到 ${matches.length} 筆符合條件的世代與版本組合（點擊任一卡片直接進入分析）`;
+    `共找到 ${matches.length} 筆符合條件的世代與動力版本組合（點擊任一卡片進入歷代與通病圖鑑）`;
 
   const grid = document.getElementById("finderResultsGrid");
   if (!matches.length) {
-    grid.innerHTML = `<div style="color:var(--text-sub);font-size:0.88rem;padding:14px 0;">目前條件較嚴格，建議稍微放寬預算、馬力或年份範圍。</div>`;
+    grid.innerHTML = `<div style="color:var(--text-sub);font-size:0.88rem;padding:14px 0;">目前條件較嚴格，建議稍微放寬產地、馬力或年份範圍。</div>`;
     return;
   }
 
   grid.innerHTML = matches
     .slice(0, 60)
     .map((m) => {
-      const refKm = Math.max(1.0, (2026 - m.year) * 1.2).toFixed(1);
-      const isVerified = m.gen.depreciation_alert.level === "low";
+      const riskPill =
+        m.riskLevel === "low"
+          ? `<span class="finder-verified-pill">低風險體質</span>`
+          : m.riskLevel === "medium"
+          ? `<span class="finder-verified-pill" style="background:#FFFBEB;border-color:#FDE68A;color:#B45309;">需留意通病</span>`
+          : `<span class="finder-verified-pill" style="background:#FEF2F2;border-color:#FECACA;color:#991B1B;">含高風險通病</span>`;
       const powerText = m.cc === 0 ? `${m.hp} ps · 純電` : `${m.hp} ps · ${m.cc} cc`;
+      const yrSpan = m.gen.years.length ? `${m.gen.years[0]}–${m.gen.years[m.gen.years.length - 1]}` : `${m.year}`;
       return `
-      <button type="button" class="finder-card" onclick="pickFromFinder('${m.car.brand}','${m.car.id}',${m.year},${m.trimIdx})">
+      <button type="button" class="finder-card" onclick="pickFromFinder('${escHtml(m.car.brand)}','${escHtml(m.car.id)}',${m.year},${m.trimIdx})">
         <div class="finder-card-photo">
-          ${isVerified ? `<span class="finder-verified-pill">實價已查驗</span>` : ""}
-          <img src="assets/cars/${m.gen.gen_id}.jpg" alt="${m.car.brand} ${m.car.model}" loading="lazy" onerror="this.onerror=null;this.src='assets/cars/placeholder.svg';" />
+          ${riskPill}
+          <img src="assets/cars/${escHtml(m.gen.gen_id)}.jpg" alt="${escHtml(m.car.brand)} ${escHtml(m.car.model)}" loading="lazy" onerror="this.onerror=null;this.src='assets/cars/placeholder.svg';" />
         </div>
         <div class="finder-card-top">
           <div>
-            <div class="finder-card-title">${m.car.brand} ${m.car.model} · ${m.trim.trim_name}</div>
+            <div class="finder-card-title">${escHtml(m.car.brand)} ${escHtml(m.car.model)} · ${escHtml(m.trim.trim_name)}</div>
+            <div class="finder-card-trim-pill">${escHtml(m.gen.gen_name)}</div>
           </div>
-          <div class="finder-card-price">${m.price.toFixed(1)} 萬</div>
+          <div class="finder-card-price" title="當初新車官方定價">新車 ${m.msrp.toFixed(1)} 萬</div>
         </div>
         <div class="finder-card-metrics">
           <div class="finder-metric-item">
-            <span class="finder-metric-label">年份</span>
-            <span>${m.year} 年式</span>
+            <span class="finder-metric-label">世代年份</span>
+            <span>${yrSpan}</span>
           </div>
           <div class="finder-metric-item">
-            <span class="finder-metric-label">參考里程</span>
-            <span>約 ${refKm} 萬 km</span>
+            <span class="finder-metric-label">產地來源</span>
+            <span>${escHtml(shortenOrigin(m.gen.origin))}</span>
           </div>
           <div class="finder-metric-item">
             <span class="finder-metric-label">動力規格</span>
-            <span>${powerText}</span>
+            <span>${escHtml(powerText)}</span>
           </div>
         </div>
       </button>
